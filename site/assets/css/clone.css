@@ -6535,3 +6535,7 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
   .ig_chip { flex: none; min-height: 42px; }
 }
 @media screen and (max-width: 767px) { .ig_row { -webkit-mask-image: none; mask-image: none; } }
+/* The rows' tracks are max-content wide by design; keep the grid that holds
+   them to the screen so the page never scrolls sideways. */
+.ig_types { grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
+.ig_type, .ig_row { min-width: 0; max-width: 100%; }
