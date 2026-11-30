@@ -15,6 +15,16 @@ from __future__ import annotations
 
 import re
 from html import escape as esc
+import hashlib
+import pathlib
+
+ASSETS = pathlib.Path(__file__).resolve().parent.parent / "site" / "assets" / "helvi"
+
+
+def _v(name: str) -> str:
+    """Content stamp: /assets is cached for 30 days, so a new loop needs a new URL."""
+    f = ASSETS / name
+    return hashlib.md5(f.read_bytes()).hexdigest()[:8] if f.exists() else "0"
 
 PORTAL = "https://influencer-catalogue.hellovoice.co.uk/"
 
@@ -60,9 +70,9 @@ def section(where: str = "") -> str:
         '<div class="hc_screens_bar" aria-hidden="true"><i></i><i></i><i></i>'
         '<span>influencer-catalogue.hellovoice.co.uk</span></div>'
         '<video class="hc_screens_video" muted loop playsinline preload="none" '
-        'poster="/assets/helvi/connect-screens.jpg" width="1280" height="640" '
+        f'poster="/assets/helvi/connect-screens.jpg?v={_v("connect-screens.jpg")}" width="1280" height="640" '
         'aria-label="HELVi Connect screens: shortlists, live campaign results and reports">'
-        '<source src="/assets/helvi/connect-screens.mp4" type="video/mp4"/>'
+        f'<source src="/assets/helvi/connect-screens.mp4?v={_v("connect-screens.mp4")}" type="video/mp4"/>'
         '</video>'
         '</figure>'
         '</div></div></div></section>')

@@ -94,3 +94,9 @@ def test_home_link_in_header(built_site):
 def test_screens_larger_column(built_site):
     css = (built_site / "assets" / "css" / "clone.css").read_text(encoding="utf-8")
     assert "/* Bigger screens" in css
+
+
+def test_screen_loop_is_versioned(built_site):
+    s = _section(page(built_site, "index.html"))
+    assert re.search(r'src="/assets/helvi/connect-screens\.mp4\?v=[0-9a-f]{8}"', s)
+    assert re.search(r'poster="/assets/helvi/connect-screens\.jpg\?v=[0-9a-f]{8}"', s)
