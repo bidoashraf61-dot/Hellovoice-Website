@@ -6617,3 +6617,24 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
   .ig_card, .ig_card:hover { transform: none; transition: none; }
   .ig_card:hover .ig_card_play::after { animation: none; }
 }
+
+/* Show more, enhanced (30 Nov 2026): the site's lime pill, label centred, the
+   remaining count in a badge and an arrow that nudges down on hover. */
+.ig_types .ig_more {
+  display: inline-flex; align-items: center; justify-content: center; gap: 12px;
+  margin: 36px auto 0; min-height: 58px; padding: 8px 10px 8px 28px; width: auto;
+  border: 2px solid #121212; border-radius: 999px; background: var(--lime); color: #121212;
+  font-family: var(--_typography---font-family--heading-font); font-size: 1.3125rem; letter-spacing: .03em; text-transform: uppercase; line-height: 1;
+  box-shadow: 0 10px 24px -14px rgba(18,18,18,.55);
+  transition: transform .25s cubic-bezier(.16,1,.3,1), box-shadow .25s cubic-bezier(.16,1,.3,1), background-color .25s cubic-bezier(.16,1,.3,1);
+}
+.ig_types { text-align: center; }
+.ig_types .ig_set { text-align: left; }
+.ig_more_count { padding: 6px 10px; border-radius: 999px; background: #121212; color: var(--lime); font-family: var(--_typography---font-family---body-font, inherit); font-size: .8125rem; font-weight: 600; letter-spacing: .02em; text-transform: none; }
+.ig_more_arrow { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #121212; color: var(--lime); transition: transform .3s cubic-bezier(.16,1,.3,1); }
+.ig_types .ig_more:hover { transform: translateY(-2px); box-shadow: 0 16px 30px -14px rgba(18,18,18,.6); }
+.ig_types .ig_more:hover .ig_more_arrow { transform: translateY(3px); }
+.ig_types .ig_more:active { transform: scale(.97); }
+.ig_types .ig_more:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 4px; }
+.ig_types .ig_more[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .ig_types .ig_more, .ig_more_arrow { transition: none; } }

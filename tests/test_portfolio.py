@@ -146,8 +146,10 @@ def test_static_sets_with_separators_and_more(built_site):
     assert work.count('class="ig_row_sep" data-scroll-sep') == len(sets) - 1
     shown = IP.SET_SIZE * IP.FIRST_SETS
     cards = work.count('<article class="ig_card"')
-    m = re.search(r'<button[^>]*data-ig-more[^>]*data-step="(\d+)"[^>]*>.*?\((\d+) left\)', work, re.S)
+    m = re.search(r'<button[^>]*data-ig-more[^>]*data-step="(\d+)"[^>]*>.*?<span class="ig_more_count">(\d+) left</span>.*?<svg', work, re.S)
     assert m and int(m.group(1)) == IP.FIRST_SETS and int(m.group(2)) == cards - shown
+    css = (built_site / "assets" / "css" / "clone.css").read_text(encoding="utf-8")
+    assert "/* Show more, enhanced" in css
 
 
 def test_instagram_icon_on_card(built_site):

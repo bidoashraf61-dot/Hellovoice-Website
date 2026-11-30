@@ -1643,7 +1643,7 @@
         if (sep && sep.classList.contains("ig_row_sep")) sep.hidden = false;
       });
       var left = $$(".ig_set[hidden] .ig_card", wrap).length;
-      if (count) count.textContent = "(" + left + " left)";
+      if (count) count.textContent = left + " left";
       more.hidden = left === 0;
       window.dispatchEvent(new Event("hv:revealed"));
       if (window.ScrollTrigger) ScrollTrigger.refresh();

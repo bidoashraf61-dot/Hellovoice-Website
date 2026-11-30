@@ -310,7 +310,12 @@ def video_sets(posts: list) -> str:
                    + "".join(_tile(p, "") for p in chunk) + '</div>')
     left = max(0, len(posts) - SET_SIZE * FIRST_SETS)
     more = (f'<button type="button" class="ig_more" data-ig-more data-step="{FIRST_SETS}">'
-            f'Show more <span class="ig_more_count">({left} left)</span></button>') if left else ""
+            f'<span class="ig_more_label">Show more videos</span>'
+            f'<span class="ig_more_count">{left} left</span>'
+            '<span class="ig_more_arrow" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" '
+            'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" '
+            'stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span>'
+            '</button>') if left else ""
     return "".join(out) + more
 
 
