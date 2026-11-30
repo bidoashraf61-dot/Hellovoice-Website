@@ -68,3 +68,11 @@ def test_card_without_stats(built_site):
 
 def test_brand_account_not_a_creator(built_site):
     assert "@svr_saudi" not in _work(page(built_site, INF))
+
+
+def test_kpi_icons_are_typed(built_site):
+    html = _work(page(built_site, INF))
+    kinds = set(re.findall(r'class="ig_kpi is-(\w+)"', html))
+    assert {"likes", "comments"} <= kinds
+    assert kinds <= {"likes", "comments", "reposts", "views", "engagement"}
+    assert 'class="ig_kpi"' not in html          # every chip names its kind

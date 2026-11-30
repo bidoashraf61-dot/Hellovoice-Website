@@ -150,7 +150,8 @@ def _kpi_bar(shortcode):
         if value is None:
             continue          # hidden by the creator; the gap is the honest answer
         parts.append(
-            f'<span class="ig_kpi" title="{value:,} {unit}">{glyph}'
+            f'<span class="ig_kpi is-{unit}" title="{value:,} {unit}">'
+            f'<span class="ig_kpi_icon">{glyph}</span>'
             f'<span>{_compact(value)}</span>'
             f'<span class="u-sr-only"> {unit}</span></span>')
     if not parts:
@@ -203,15 +204,29 @@ def brand_band() -> str:
         '</div></section>')
 
 
+EYE = ('<svg viewBox="0 0 24 24" width="13" height="13" fill="none" '
+       'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '
+       'stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 '
+       '22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>')
+SPARK = ('<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" '
+         'aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>')
+
+
+def _chip(kind: str, glyph: str, value: str, unit: str, title: str = "") -> str:
+    t = f' title="{esc(title)}"' if title else ""
+    return (f'<span class="ig_kpi is-{kind}"{t}><span class="ig_kpi_icon">{glyph}</span>'
+            f'<span>{value}</span><span class="u-sr-only"> {unit}</span></span>')
+
+
 def _stat_line(code: str) -> str:
     """Measured views and engagement for one reel, or nothing at all."""
     st = STATS.get(code) or {}
     if not st.get("views"):
         return ""
     er = RS.engagement(st)
-    parts = [f'<span><b>{_compact(st["views"])}</b> views</span>']
+    parts = [_chip("views", EYE, _compact(st["views"]), "views", f'{st["views"]:,} views')]
     if er is not None:
-        parts.append(f'<span><b>{er * 100:.1f}%</b> engagement</span>')
+        parts.append(_chip("engagement", SPARK, f"{er * 100:.1f}%", "engagement"))
     return '<p class="ig_card_stat">' + "".join(parts) + '</p>'
 
 
