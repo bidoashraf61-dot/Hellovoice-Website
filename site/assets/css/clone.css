@@ -6663,3 +6663,8 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
 .hc_caption { margin: 0; padding: 2px 0 14px; text-align: center; background: #151517; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); }
 @media (prefers-reduced-motion: reduce) { .hc_slide { transition: none; transform: none; } }
 @media screen and (max-width: 479px) { .hc_arrow { width: 36px; height: 36px; } }
+/* HelloVoice mark on the side of the action row (30 Nov 2026): pushed to the
+   right edge of the copy column, centred on the buttons, a hairline before it. */
+.hc_actions .hc_note { display: inline-flex; align-items: center; gap: 18px; margin: 0 0 0 auto; padding-left: 18px; border-left: 1px solid rgba(255,255,255,.18); min-height: 44px; }
+.hc_actions .hc_maker { width: 118px; }
+@media screen and (max-width: 479px) { .hc_actions .hc_note { margin: 8px 0 0; padding-left: 0; border-left: 0; } }

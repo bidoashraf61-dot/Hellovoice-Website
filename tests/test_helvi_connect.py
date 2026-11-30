@@ -107,3 +107,9 @@ def test_screens_slider(built_site):
     assert "<video" not in s
     js = (built_site / "assets" / "js" / "motion.js").read_text(encoding="utf-8")
     assert "hcSlider" in js
+
+
+def test_maker_logo_in_actions_row(built_site):
+    s = _section(page(built_site, "index.html"))
+    actions = re.search(r'<div class="hc_actions">(.*?)</div>', s, re.S).group(1)
+    assert 'class="hc_maker"' in actions
