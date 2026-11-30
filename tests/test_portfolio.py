@@ -87,3 +87,26 @@ def test_section_dividers(built_site):
         a = html.index(f'<section class="{before}')
         b = html.index(f'<section class="{after}')
         assert div in html[a:b], (before, after)
+
+
+NEW_REELS_2026_11_30 = (
+    "DcvyC4rNnit Dcqzx88N_Zd DdOsnSeO8EW Dcq_PNlMXQC DeoePkNIw3T Dcbln2xqKls DcRSCYipage "
+    "DfST0H5I4Gl DcY_ascqQIz DcTxcdEt6wW DcQzD_bNmhq DfP0nbSsmOy DdW2CgLNX7S DeC1ssNOBGD "
+    "DdjpZGPMfeR Ddj9ctKqjda Ddg6yqAKelY DdPJcJbK3cq DdRZeMiNuLJ DddmPrUN9d2 DffIxFDsdmT "
+    "DYzkMlAtKLh DdnnvQlNchR DeEeDDTxvcd De31sv8xhti De1ZafkRC0U DdJP9s3trju Dfy5rwJtV-Y "
+    "Demgt1JtZTz DepRnIQxHm9 DerrPDwMTlz Dewr30IMFr2 De4gLRlNeQ7 DfDEtulxN8W DfSVg6bRec6").split()
+
+
+def test_new_reels_in_data_with_thumbs():
+    d = json.loads((ROOT / "content" / "influencer.json").read_text(encoding="utf-8"))
+    codes = {p["code"] for p in d["posts"]}
+    for c in NEW_REELS_2026_11_30:
+        assert c in codes, c
+        assert (ROOT / "site" / "assets" / "ig" / f"{c}.webp").exists(), c
+
+
+def test_new_doctors_listed_first(built_site):
+    html = _work(page(built_site, INF))
+    docs = re.findall(r'data-group="Doctors &amp; pharmacists".*?class="ig_card_handle">@([\w.]+)<', html, re.S)
+    for h in ["drabdelmagiedkamel", "dr.mahmoud.91", "drmohamed.ghanem", "dr_ahmedzaki3"]:
+        assert h in docs, h
