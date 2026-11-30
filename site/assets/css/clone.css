@@ -6539,3 +6539,40 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
    them to the screen so the page never scrolls sideways. */
 .ig_types { grid-template-columns: minmax(0, 1fr); overflow-x: clip; }
 .ig_type, .ig_row { min-width: 0; max-width: 100%; }
+
+/* ---- 30 Nov 2026, round 4 (Bido) ---- */
+/* Room for the floating badge: the tilted "Selected work" tag no longer
+   reaches the logo band above the heading. */
+.ig_work_section { padding-top: clamp(88px, 8vw, 128px); }
+/* One set of rows, no categories: rows alternate direction, a hairline
+   between each. */
+.ig_types { gap: 0; margin-top: clamp(24px, 3vw, 40px); }
+.ig_row + .ig_row { margin-top: 0; }
+.ig_row { padding-block: 18px; }
+.ig_row_sep { height: 1px; margin-inline: max(20px, calc((100vw - 1440px) / 2 + 72px)); background: rgba(18,18,18,.14); }
+
+/* Instagram button: a clear, full-width action under each card instead of a
+   small underlined link. Instagram's own gradient appears on hover. */
+.ig_card .ig_card_link {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 40px; margin-top: 4px; padding: 8px 14px;
+  border: 1.5px solid #121212; border-radius: 999px; background: #121212; color: #fff;
+  font-size: .8125rem; font-weight: 600; letter-spacing: .02em; text-transform: none; text-decoration: none; opacity: 1;
+  transition: background .3s cubic-bezier(.16,1,.3,1), border-color .3s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1);
+}
+.ig_card .ig_card_link:hover, .ig_card .ig_card_link:focus-visible {
+  background: linear-gradient(45deg, #f9ce34, #ee2a7b 50%, #6228d7); border-color: transparent; color: #fff;
+}
+.ig_card .ig_card_link:active { transform: scale(.97); }
+.ig_card .ig_card_link:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 3px; }
+
+/* Gradient separators: each hairline draws in from the centre as it scrolls
+   into view and its colours slide with the scroll (--p, 0..1, set by
+   motion.js scrollSeparators). */
+.ig_row_sep {
+  height: 3px; border-radius: 3px; background: linear-gradient(90deg, #ee2a7b, #f9a825, #c6f432, #22c3a6, #6228d7, #ee2a7b);
+  background-size: 300% 100%; background-position: calc(var(--p, 0) * 100%) 0;
+  transform: scaleX(calc(.15 + var(--p, 0) * .85)); opacity: calc(.35 + var(--p, 0) * .65);
+  transform-origin: center; will-change: transform, background-position;
+}
+@media (prefers-reduced-motion: reduce) { .ig_row_sep { transform: none; opacity: 1; } }

@@ -223,6 +223,9 @@ def _chip(kind: str, glyph: str, value: str, unit: str, title: str = "") -> str:
             f'<span>{value}</span><span class="u-sr-only"> {unit}</span></span>')
 
 
+IG_GLYPH = ('<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" '
+            'stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/>'
+            '<circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>')
 TILE_ICON = {"views": EYE, "engagement": SPARK, "likes": HEART,
              "comments": SPEECH, "shares": SHARE, "reposts": REPOST}
 TILE_COLOUR = {"views": "#BA7517", "engagement": "#534AB7", "likes": "#D4537E",
@@ -270,7 +273,7 @@ def _tile(p, group, clone: bool = False):
     ah = ' aria-hidden="true"' if clone else ""
     ti = ' tabindex="-1"' if clone else ""
     return (
-        f'<article class="ig_card" data-group="{esc(group)}"{ah}>'
+        f'<article class="ig_card"{ah}>'
         f'<button type="button" class="ig_card_play"{ti}'
         f' data-ig-embed="{esc(p["embed"])}"'
         f' data-title="@{handle}"'
@@ -280,43 +283,40 @@ def _tile(p, group, clone: bool = False):
         f'<span class="ig_card_glyph" aria-hidden="true">'
         f'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">'
         f'<path d="M8 5v14l11-7z"/></svg></span>'
-        f'<span class="ig_card_meta"><span class="ig_card_type">{esc(group)}</span></span>'
         f'</button>'
         f'<p class="ig_card_handle">@{handle}</p>'
         + _tiles(code) +
         f'<a class="ig_card_link" href="{esc(p["permalink"])}"{ti}'
         f' target="_blank" rel="noopener noreferrer">'
-        f'View on Instagram<span class="u-sr-only"> — @{handle}</span></a>'
+        f'{IG_GLYPH}<span>Watch on Instagram</span>'
+        f'<span class="u-sr-only"> — @{handle}</span></a>'
         f'</article>')
 
 
-ROW_SIZE = 8          # creators per row before a type gets another row
-TYPE_COLOUR = {"Doctors & pharmacists": "#1D9E75", "Skincare & beauty": "#D4537E",
-               "Fashion & lifestyle": "#7F77DD", "all": "#E24B4A"}
+ROW_SIZE = 15         # creators per row; the set is dealt across 3-4 rows
 
 
-def creator_rows(group: str, members: list) -> str:
-    """One type as one or more self-scrolling rows (Bido, 30 Nov 2026).
+def creator_rows(members: list) -> str:
+    """Every creator, as self-scrolling rows (Bido, 30 Nov 2026).
 
-    Creators are dealt round-robin so every row starts strong; rows alternate
-    direction; each row is printed twice so the loop has somewhere to go.
+    No categories. Creators are dealt round-robin so every row starts strong;
+    each row runs the opposite way to the one above it, with a hairline
+    between rows; each row is printed twice so the loop has somewhere to go.
     """
-    n_rows = max(1, min(3, -(-len(members) // ROW_SIZE)))
+    n_rows = max(1, min(4, -(-len(members) // ROW_SIZE)))
     rows = [members[i::n_rows] for i in range(n_rows)]
     out = []
     for r, row in enumerate(rows):
+        if r:
+            out.append('<div class="ig_row_sep" data-scroll-sep="" aria-hidden="true"></div>')
         loop = len(row) >= 4
-        cards = "".join(_tile(p, group) for p in row)
-        clones = "".join(_tile(p, group, clone=True) for p in row) if loop else ""
+        cards = "".join(_tile(p, "") for p in row)
+        clones = "".join(_tile(p, "", clone=True) for p in row) if loop else ""
         out.append(
             f'<div class="ig_row{" is-loop" if loop else ""}" data-dir="{"rtl" if r % 2 else "ltr"}"'
             f' style="--n:{len(row)}">'
             f'<div class="ig_row_track">{cards}{clones}</div></div>')
-    colour = TYPE_COLOUR.get(group, "#E24B4A")
-    return (f'<div class="ig_type" data-group="{esc(group)}" style="--chip:{colour}">'
-            f'<h3 class="ig_type_title"><span class="ig_type_dot" aria-hidden="true"></span>'
-            f'{esc(group)}<span class="ig_type_n">{len(members)}</span></h3>'
-            + "".join(out) + '</div>')
+    return "".join(out)
 
 
 
@@ -493,21 +493,15 @@ def build(html: str) -> str:
             for i, (t, b) in enumerate(STEPS))
         + '</ol>' + catalogue_button("is-after-steps") + '</div></div></section>')
 
-    # Creators by type, as self-scrolling rows (Bido, 30 Nov 2026). The chips
-    # are real buttons carrying aria-pressed; each has its type's colour.
-    groups = group_creators(posts, d.get("creator_types", {}), STATS)
-    n_cards = sum(len(m) for _, m in groups)
-    chip = ('<button type="button" class="ig_chip{on}" data-group="{g}" '
-            'aria-pressed="{pressed}" style="--chip:{c}">'
-            '<span class="ig_chip_dot" aria-hidden="true"></span>{label}'
-            '<span class="ig_chip_n">{n}</span></button>')
-    chips = ('<div class="ig_chips" role="group" aria-label="Show creators by type">'
-             + chip.format(on=" is-on", g="all", pressed="true", c=TYPE_COLOUR["all"],
-                           label="All", n=n_cards)
-             + "".join(chip.format(on="", g=esc(t), pressed="false",
-                                   c=TYPE_COLOUR.get(t, "#E24B4A"), label=esc(t), n=len(m))
-                       for t, m in groups)
-             + '</div>')
+    # Every creator, strongest first, as self-scrolling rows (no categories:
+    # Bido, 30 Nov 2026). One card per creator, their best reel.
+    best = {}
+    for p in posts:
+        h = p["handle"]
+        if h not in best or _score(p, STATS) > _score(best[h], STATS):
+            best[h] = p
+    members = sorted(best.values(),
+                     key=lambda p: (tuple(-x for x in _score(p, STATS)), p.get("code") or ""))
 
     grid = (
         DIVIDER + brand_band() + DIVIDER +
@@ -516,9 +510,9 @@ def build(html: str) -> str:
         '<div class="section_header"><h2 data-title-anim="" class="service_section_title">'
         'From our campaigns</h2>'
         '<div data-floating-badge="" class="floating_text">SELECTED WORK</div></div>'
-        + chips + '</div></div>'
+        + '</div></div>'
         '<div class="ig_types" id="ig-grid">'
-        + "".join(creator_rows(t, m) for t, m in groups)
+        + creator_rows(members)
         + '</div></section>')
 
     # The catalogue section follows the portfolio (client, 16 Sep 2026): the

@@ -10,30 +10,6 @@ def _work(html):
     return re.search(r'<section class="ig_work_section".*?</section>', html, re.S).group(0)
 
 
-def test_group_order_and_fallback():
-    import influencer_page as IP
-    posts = [{"handle": "a", "code": "1", "thumb": "/x/1.webp"},
-             {"handle": "b", "code": "2", "thumb": "/x/2.webp"},
-             {"handle": "c", "code": "3", "thumb": "/x/3.webp"},
-             {"handle": "c", "code": "4", "thumb": "/x/4.webp"}]
-    types = {"a": IP.TYPES[0], "b": IP.TYPES[-1]}
-    stats = {"2": {"views": 10}, "3": {"views": 500}, "4": {"views": 900}}
-    groups = IP.group_creators(posts, types, stats)
-    assert [g for g, _ in groups] == [IP.TYPES[0], IP.TYPES[-1]]
-    last = groups[-1][1]
-    assert [p["handle"] for p in last] == ["c", "b"]          # by best-reel views
-    assert last[0]["code"] == "4"                              # c's best reel
-    assert sum(len(v) for _, v in groups) == 3                 # one card per creator
-
-
-def test_no_empty_tabs(built_site):
-    html = _work(page(built_site, INF))
-    chips = re.findall(r'<button[^>]*class="ig_chip[^"]*"[^>]*data-group="([^"]+)"', html)
-    for g in chips:
-        if g != "all":
-            assert f'data-group="{g}"' in html.split("ig-grid", 1)[1], g
-
-
 def test_no_brand_on_cards(built_site):
     html = _work(page(built_site, INF))
     d = json.loads((ROOT / "content" / "influencer.json").read_text(encoding="utf-8"))
@@ -96,13 +72,6 @@ def test_new_reels_in_data_with_thumbs():
         assert (ROOT / "site" / "assets" / "ig" / f"{c}.webp").exists(), c
 
 
-def test_new_doctors_listed_first(built_site):
-    html = _work(page(built_site, INF))
-    docs = re.findall(r'data-group="Doctors &amp; pharmacists".*?class="ig_card_handle">@([\w.]+)<', html, re.S)
-    for h in ["drabdelmagiedkamel", "dr.mahmoud.91", "drmohamed.ghanem", "dr_ahmedzaki3"]:
-        assert h in docs, h
-
-
 def test_measured_cards_show_full_breakdown(built_site):
     import reel_stats as RS
     stats = RS.load()
@@ -142,25 +111,6 @@ def test_title_is_campaign_samples(built_site):
     assert re.search(r'service_section_title">\s*From our campaigns', html)
 
 
-def test_rows_per_type_no_show_more(built_site):
-    import influencer_page as IP
-    html = _work(page(built_site, INF))
-    assert "data-ig-more" not in html and "Show more" not in html
-    blocks = re.findall(r'<div class="ig_type" data-group="([^"]+)".*?(?=<div class="ig_type"|</section>)', html, re.S)
-    assert blocks and blocks[0] == "Doctors &amp; pharmacists"
-    for g in blocks:
-        block = html.split(f'<div class="ig_type" data-group="{g}"', 1)[1].split('<div class="ig_type"', 1)[0]
-        assert len(re.findall(r'class="ig_row[ "]', block)) >= 1, g
-    # a big type gets more than one row
-    big = html.split('<div class="ig_type" data-group="Skincare &amp; beauty"', 1)[1].split('<div class="ig_type"', 1)[0]
-    assert len(re.findall(r'class="ig_row[ "]', big)) >= 2
-    # every creator appears exactly once outside the loop clones
-    real = re.findall(r'<article class="ig_card"(?![^>]*aria-hidden)', html)
-    d = json.loads((ROOT / "content" / "influencer.json").read_text(encoding="utf-8"))
-    live = {p["handle"] for p in d["posts"] if not IP._pulled(p)}
-    assert len(real) == len(live - set(d.get("brand_accounts", [])))
-
-
 def test_stat_tiles(built_site):
     html = _work(page(built_site, INF))
     tiles = re.findall(r'<div class="ig_tiles">(.*?)</div>\s*<a class="ig_card_link"', html, re.S)
@@ -169,7 +119,47 @@ def test_stat_tiles(built_site):
     assert "ig_kpi_icon" not in html
 
 
-def test_colourful_filters(built_site):
+def test_no_categories(built_site):
     html = _work(page(built_site, INF))
-    chips = re.findall(r'<button[^>]*class="ig_chip[^"]*"[^>]*style="--chip:#[0-9a-fA-F]{6}', html)
-    assert len(chips) >= 4
+    for gone in ("ig_chip", "class=\"ig_type\"", "ig_card_type", "Doctors &amp; pharmacists",
+                 "Skincare &amp; beauty", "Fashion &amp; lifestyle", "data-ig-more"):
+        assert gone not in html, gone
+
+
+def test_rows_alternate_with_separators(built_site):
+    import influencer_page as IP
+    html = page(built_site, INF)
+    work = html[html.index('<section class="ig_work_section"'):]
+    work = work[:work.index("</section>")]
+    rows = re.findall(r'<div class="ig_row[^"]*" data-dir="(ltr|rtl)"', work)
+    assert len(rows) >= 3
+    assert all(rows[i] != rows[i + 1] for i in range(len(rows) - 1)), rows
+    assert work.count('class="ig_row_sep"') == len(rows) - 1
+    real = re.findall(r'<article class="ig_card"(?![^>]*aria-hidden)', work)
+    d = json.loads((ROOT / "content" / "influencer.json").read_text(encoding="utf-8"))
+    live = {p["handle"] for p in d["posts"] if not IP._pulled(p)} - set(d.get("brand_accounts", []))
+    assert len(real) == len(live)
+
+
+def test_space_under_logo_band(built_site):
+    css = (built_site / "assets" / "css" / "clone.css").read_text(encoding="utf-8")
+    assert "/* Room for the floating badge" in css
+
+
+def test_instagram_button(built_site):
+    html = _work(page(built_site, INF))
+    links = re.findall(r'<a class="ig_card_link"[^>]*>.*?</a>', html, re.S)
+    assert links
+    for a in links:
+        assert "<svg" in a and "Instagram" in a
+    css = (built_site / "assets" / "css" / "clone.css").read_text(encoding="utf-8")
+    assert "/* Instagram button" in css
+
+
+def test_scroll_separators(built_site):
+    html = _work(page(built_site, INF))
+    assert html.count('class="ig_row_sep" data-scroll-sep') >= 2
+    css = (built_site / "assets" / "css" / "clone.css").read_text(encoding="utf-8")
+    js = (built_site / "assets" / "js" / "motion.js").read_text(encoding="utf-8")
+    assert "/* Gradient separators" in css
+    assert "scrollSeparators" in js

@@ -1659,6 +1659,39 @@
     }
   })();
 
+  /* ------------------------------------------------ scrollSeparators
+   * The gradient lines between creator rows (30 Nov 2026): --p runs 0 to 1
+   * as a line travels from the bottom of the screen to its middle, which
+   * draws it in from the centre and slides its colours. Only lines on screen
+   * are measured, once per frame. */
+  (function scrollSeparators() {
+    var seps = $$("[data-scroll-sep]");
+    if (!seps.length || reduced) return;
+    var live = new Set(), raf = 0;
+    function paint() {
+      raf = 0;
+      var h = window.innerHeight;
+      live.forEach(function (s) {
+        var y = s.getBoundingClientRect().top;
+        var p = Math.min(1, Math.max(0, (h - y) / (h * 0.5)));
+        s.style.setProperty("--p", p.toFixed(3));
+      });
+    }
+    function ask() { if (!raf) raf = requestAnimationFrame(paint); }
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (en) {
+        en.forEach(function (e) { if (e.isIntersecting) live.add(e.target); else live.delete(e.target); });
+        ask();
+      });
+      seps.forEach(function (s) { io.observe(s); });
+    } else {
+      seps.forEach(function (s) { live.add(s); });
+    }
+    window.addEventListener("scroll", ask, { passive: true });
+    window.addEventListener("resize", ask);
+    ask();
+  })();
+
   /* IX2 a / a-2 — a brands-grid cell washes to rgba(255,255,255,.8) over
    * 500ms and back to transparent black. */
   $$(".brands_grid .box").forEach(function (box) {
