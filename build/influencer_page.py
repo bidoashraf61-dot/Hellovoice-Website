@@ -289,7 +289,7 @@ def _pulled(post):
 # static copy of the site cannot unlock it, so every button goes there.
 CATALOGUE_URL = "https://influencer-catalogue.hellovoice.co.uk/"
 # Client accounts (HELVY Connect, the catalogue's email-OTP portal) sign in on
-# the same host. The header's "Client login" (clone.client_login_nav) and the
+# the same host. The header's "HELVi Connect" (clone.helvi_connect_nav) and the
 # line under the catalogue button both point here.
 CLIENT_LOGIN_URL = CATALOGUE_URL
 CATALOGUE_BENEFITS = [
@@ -341,7 +341,7 @@ def catalogue_section() -> str:
         '<p class="ig_cat_note">No code yet? '
         '<a href="#request-access">Request access</a>.</p>'
         '<p class="ig_cat_note">Already a client? '
-        f'<a href="{CLIENT_LOGIN_URL}">Client login</a> — HELVY Connect.</p>'
+        f'<a href="{CLIENT_LOGIN_URL}">Sign in to HELVi Connect</a>.</p>'
         '</div>'
         + request_access_form() +
         '</div></div></section>')

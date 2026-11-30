@@ -734,30 +734,38 @@ def nav_rework(html: str) -> str:
         _work, html, flags=re.S)
 
 
-def client_login_nav(html: str) -> str:
-    """"Client login" in the header and the fullscreen menu, after Contact.
+def helvi_connect_nav(html: str) -> str:
+    """"HELVi Connect" in the header and the fullscreen menu, after Contact.
 
-    Clients sign in to HELVY Connect (the catalogue's portal) on the catalogue
-    host. Each new link is a copy of that page's own Contact link — so it keeps
-    the page's variant classes (is-secondary / is-dark on the inner pages), the
-    doubled label the hover roll needs, and the menu row's construction — with
-    the href, the label and any "current page" marks changed. Same tab, like
-    every other nav link. Idempotent: a page that already has it is left alone.
+    Replaces the old "Client login" (Bido, 30 Nov 2026): the link now names the
+    product and carries Helvy's face, so it reads as a product, not a login.
+    Each new link is a copy of that page's own Contact link — so it keeps the
+    page's variant classes, the doubled label the hover roll needs, and the
+    menu row's construction — with the href, label, icon and "current page"
+    marks changed. Same tab, like every other nav link. Idempotent.
     """
     url = IP.CLIENT_LOGIN_URL
-    if f'href="{url}" data-client-login' in html:
+    if f'href="{url}" data-helvi-connect' in html:
         return html
+    icon = ('<img class="hc_nav_icon" src="/assets/helvi/connect-icon.png" alt="" '
+            'width="24" height="24" decoding="async"/>')
 
     def _copy(m):
         a = m.group(0)
         new = re.sub(r'\s+aria-current="page"', "", a)
         new = new.replace(" w--current", "")
         new = new.replace('href="/contact-us/"',
-                          f'href="{url}" data-client-login=""', 1)
+                          f'href="{url}" data-helvi-connect=""', 1)
         new = re.sub(r'>(\s*)(Contact|contact)(\s*)<',
-                     lambda t: ">" + t.group(1)
-                     + ("Client login" if t.group(2)[0].isupper() else "client login")
-                     + t.group(3) + "<", new)
+                     lambda t: ">" + t.group(1) + "HELVi Connect" + t.group(3) + "<", new)
+        new = new.replace('class="nav_link ', 'class="nav_link is-helvi ', 1)
+        new = new.replace('class="canvas_menu_link ', 'class="canvas_menu_link is-helvi ', 1)
+        new = new.replace('<div class="nav_link_text_wrap">',
+                          icon + '<div class="nav_link_text_wrap">', 1)
+        new = new.replace('<div class="canvas_menu_text">',
+                          '<div class="canvas_menu_text">' + icon.replace(
+                              'hc_nav_icon', 'hc_nav_icon is-menu').replace(
+                              'width="24" height="24"', 'width="48" height="48"'), 1)
         return a + new
 
     html, n_nav = re.subn(
@@ -767,7 +775,7 @@ def client_login_nav(html: str) -> str:
         r'<a\b[^>]*href="/contact-us/"[^>]*class="[^"]*\bcanvas_menu_link\b[^"]*"[^>]*>.*?</a>',
         _copy, html, count=1, flags=re.S)
     if not (n_nav and n_menu):
-        raise SystemExit(f"client_login_nav: header {n_nav}, menu {n_menu} Contact links")
+        raise SystemExit(f"helvi_connect_nav: header {n_nav}, menu {n_menu} Contact links")
     return html
 
 
@@ -2838,7 +2846,7 @@ def transform(name: str, html: str, drop_hero: bool = True) -> str:
     html = rewrite_links(html)
     html = strip_blog(html)
     html = nav_rework(html)
-    html = client_login_nav(html)
+    html = helvi_connect_nav(html)
     html = menu_button_semantics(html)
     html = footer_socials(html)
     html = strip_dead_links(html)
