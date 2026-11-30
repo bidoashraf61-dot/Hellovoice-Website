@@ -816,6 +816,29 @@ SOCIALS = [
 ]
 
 
+def footer_products(html: str) -> str:
+    """A "Products" column in the footer: HELVi Connect (Bido, 30 Nov 2026).
+
+    Seated after Services, in the same column construction as its neighbours.
+    Idempotent.
+    """
+    if "data-helvi-connect-footer" in html:
+        return html
+    col = (
+        '<div class="footer_link_col is-products"><p class="footer_link_col_heading">Products</p>'
+        f'<a class="footer_product" data-helvi-connect-footer="" href="{IP.CLIENT_LOGIN_URL}">'
+        '<img class="footer_product_logo" src="/assets/helvi/connect-logo-dark.webp" '
+        'width="640" height="320" alt="HELVi Connect" loading="lazy" decoding="async"/>'
+        '<span class="footer_product_cta">Open HELVi Connect →</span></a></div>')
+    # inside footer_links, after the Services column: the links block closes
+    # right before footer_cta.
+    html, n = re.subn(r'</div>(?=<div class="footer_cta">)',
+                      lambda m: col + m.group(0), html, count=1)
+    if not n:
+        raise SystemExit("footer_products: footer_cta not found")
+    return html
+
+
 def footer_socials(html: str) -> str:
     """The footer's newsletter form becomes a row of social links.
 
@@ -2945,6 +2968,7 @@ def transform(name: str, html: str, drop_hero: bool = True) -> str:
     html = a11y_fixes(html)
     html = footer_dead_link(html)     # repoints the dead slot -> Influencer
     html = footer_pages(html)         # then reads that link to seat Technology
+    html = footer_products(html)      # HELVi Connect under Products
     html = brand_lockup(html)         # Blue Holding leads the header lockup
     html = dedupe_ids(html)
     html = no_cache(html)
