@@ -6459,3 +6459,10 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
 }
 .ig_kpi.is-shares .ig_kpi_icon { --c1: #22d3ee; --c2: #0e7490; }
 .hc_screens_video { aspect-ratio: 2 / 1; }
+/* Helvy in the nav pill, uncropped (30 Nov 2026): the whole head including the
+   beanie, a touch larger than the pill so he sits on it like a badge, with a
+   soft shadow for lift on photos. */
+.hc_nav_icon { width: 40px; height: 40px; border-radius: 0; object-fit: contain; margin: -6px -2px -6px -6px; filter: drop-shadow(0 3px 6px rgba(0,0,0,.35)); transition: transform .35s cubic-bezier(.16,1,.3,1); }
+.nav_link.is-helvi:hover .hc_nav_icon, .nav_link.is-helvi:focus-visible .hc_nav_icon { transform: rotate(-8deg) scale(1.08); }
+.hc_nav_icon.is-menu { width: 56px; height: 56px; margin: 0; }
+@media (prefers-reduced-motion: reduce) { .hc_nav_icon { transition: none; } }
