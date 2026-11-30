@@ -1628,35 +1628,27 @@
     /* Creator rows by type (30 Nov 2026). The chips show one type or all;
        each row scrolls itself in CSS and pauses on hover or focus. Under
        reduced motion the rows are plain horizontal scrollers instead. */
+    /* Static rows of video cards (30 Nov 2026): Show more reveals the next
+       rows, and the separator in front of each, a few rows at a time. */
     var wrap = $("#ig-grid");
-    if (!wrap) return;
-    var types = $$(".ig_type", wrap);
-    var chips = $$(".ig_chip");
-    chips.forEach(function (chip) {
-      chip.addEventListener("click", function () {
-        var g = chip.getAttribute("data-group");
-        chips.forEach(function (c) {
-          var on = c === chip;
-          c.setAttribute("aria-pressed", on ? "true" : "false");
-          c.classList.toggle("is-on", on);
-        });
-        types.forEach(function (t) {
-          t.hidden = !(g === "all" || t.getAttribute("data-group") === g);
-        });
-        window.dispatchEvent(new Event("hv:revealed"));
-        if (window.ScrollTrigger) ScrollTrigger.refresh();
+    var more = $("[data-ig-more]");
+    if (!wrap || !more) return;
+    var step = parseInt(more.getAttribute("data-step"), 10) || 4;
+    var count = $(".ig_more_count", more);
+    more.addEventListener("click", function () {
+      var sets = $$(".ig_set[hidden]", wrap).slice(0, step);
+      sets.forEach(function (s) {
+        s.hidden = false;
+        var sep = s.previousElementSibling;
+        if (sep && sep.classList.contains("ig_row_sep")) sep.hidden = false;
       });
+      var left = $$(".ig_set[hidden] .ig_card", wrap).length;
+      if (count) count.textContent = "(" + left + " left)";
+      more.hidden = left === 0;
+      window.dispatchEvent(new Event("hv:revealed"));
+      if (window.ScrollTrigger) ScrollTrigger.refresh();
+      window.dispatchEvent(new Event("scroll"));
     });
-    /* rows only move while on screen, to save the battery */
-    var loops = $$(".ig_row.is-loop", wrap);
-    if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (en) {
-        en.forEach(function (e) { e.target.classList.toggle("is-running", e.isIntersecting); });
-      }, { rootMargin: "100px 0px" });
-      loops.forEach(function (r) { io.observe(r); });
-    } else {
-      loops.forEach(function (r) { r.classList.add("is-running"); });
-    }
   })();
 
   /* ------------------------------------------------ scrollSeparators

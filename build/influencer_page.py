@@ -286,37 +286,32 @@ def _tile(p, group, clone: bool = False):
         f'</button>'
         f'<p class="ig_card_handle">@{handle}</p>'
         + _tiles(code) +
-        f'<a class="ig_card_link" href="{esc(p["permalink"])}"{ti}'
-        f' target="_blank" rel="noopener noreferrer">'
-        f'{IG_GLYPH}<span>Watch on Instagram</span>'
-        f'<span class="u-sr-only"> — @{handle}</span></a>'
+        f'<a class="ig_card_ig" href="{esc(p["permalink"])}"{ti}'
+        f' target="_blank" rel="noopener noreferrer"'
+        f' aria-label="Watch on Instagram — @{handle}">{IG_GLYPH}</a>'
         f'</article>')
 
 
-ROW_SIZE = 15         # creators per row; the set is dealt across 3-4 rows
+SET_SIZE = 5          # cards per row on a wide screen
+FIRST_SETS = 4        # rows shown before "Show more"; each click adds as many
 
 
-def creator_rows(members: list) -> str:
-    """Every creator, as self-scrolling rows (Bido, 30 Nov 2026).
-
-    No categories. Creators are dealt round-robin so every row starts strong;
-    each row runs the opposite way to the one above it, with a hairline
-    between rows; each row is printed twice so the loop has somewhere to go.
-    """
-    n_rows = max(1, min(4, -(-len(members) // ROW_SIZE)))
-    rows = [members[i::n_rows] for i in range(n_rows)]
+def video_sets(posts: list) -> str:
+    """Every video on its own card, in static rows of five with a gradient
+    separator between rows; rows past the first four wait behind Show more
+    (Bido, 30 Nov 2026)."""
+    chunks = [posts[i:i + SET_SIZE] for i in range(0, len(posts), SET_SIZE)]
     out = []
-    for r, row in enumerate(rows):
-        if r:
-            out.append('<div class="ig_row_sep" data-scroll-sep="" aria-hidden="true"></div>')
-        loop = len(row) >= 4
-        cards = "".join(_tile(p, "") for p in row)
-        clones = "".join(_tile(p, "", clone=True) for p in row) if loop else ""
-        out.append(
-            f'<div class="ig_row{" is-loop" if loop else ""}" data-dir="{"rtl" if r % 2 else "ltr"}"'
-            f' style="--n:{len(row)}">'
-            f'<div class="ig_row_track">{cards}{clones}</div></div>')
-    return "".join(out)
+    for i, chunk in enumerate(chunks):
+        if i:
+            hid = " hidden" if i >= FIRST_SETS else ""
+            out.append(f'<div class="ig_row_sep" data-scroll-sep=""{hid} aria-hidden="true"></div>')
+        out.append(f'<div class="ig_set"{" hidden" if i >= FIRST_SETS else ""}>'
+                   + "".join(_tile(p, "") for p in chunk) + '</div>')
+    left = max(0, len(posts) - SET_SIZE * FIRST_SETS)
+    more = (f'<button type="button" class="ig_more" data-ig-more data-step="{FIRST_SETS}">'
+            f'Show more <span class="ig_more_count">({left} left)</span></button>') if left else ""
+    return "".join(out) + more
 
 
 
@@ -493,15 +488,8 @@ def build(html: str) -> str:
             for i, (t, b) in enumerate(STEPS))
         + '</ol>' + catalogue_button("is-after-steps") + '</div></div></section>')
 
-    # Every creator, strongest first, as self-scrolling rows (no categories:
-    # Bido, 30 Nov 2026). One card per creator, their best reel.
-    best = {}
-    for p in posts:
-        h = p["handle"]
-        if h not in best or _score(p, STATS) > _score(best[h], STATS):
-            best[h] = p
-    members = sorted(best.values(),
-                     key=lambda p: (tuple(-x for x in _score(p, STATS)), p.get("code") or ""))
+    # Every video, strongest first, one card each (Bido, 30 Nov 2026).
+    videos = sorted(posts, key=lambda p: (tuple(-x for x in _score(p, STATS)), p.get("code") or ""))
 
     grid = (
         DIVIDER + brand_band() + DIVIDER +
@@ -512,12 +500,12 @@ def build(html: str) -> str:
         '<div data-floating-badge="" class="floating_text">SELECTED WORK</div></div>'
         + '</div></div>'
         '<div class="ig_types" id="ig-grid">'
-        + creator_rows(members)
+        + video_sets(videos)
         + '</div></section>')
 
     # The catalogue section follows the portfolio (client, 16 Sep 2026): the
     # visitor has seen the work before being offered the roster.
-    body = hero + steps + grid + DIVIDER + HCX.section(" is-influencer")
+    body = hero + grid + DIVIDER + HCX.section(" is-influencer")
 
     # Swap everything from the service hero up to the CTA, keeping the shell's
     # header, CTA and footer exactly as the template has them.
