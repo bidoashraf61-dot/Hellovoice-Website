@@ -74,3 +74,23 @@ def test_missing_anchor_fails():
         HCX.place_after("<main></main>", "film_feature is-home", "x")
     with pytest.raises(SystemExit):
         HCX.place_before("<main></main>", "cta_section", "x")
+
+
+
+def test_helloVoice_logo_not_text(built_site):
+    for rel in ["index.html", "about-us/index.html", "service/influencer-campaigns/index.html"]:
+        s = _section(page(built_site, rel))
+        assert "A HelloVoice product" not in s
+        assert re.search(r'<img\b[^>]*class="hc_maker"[^>]*src="/assets/brand/logo-knockout\.webp"[^>]*alt="HelloVoice"', s), rel
+
+
+def test_home_link_in_header(built_site):
+    for rel in ["about-us/index.html", "service/influencer-campaigns/index.html"]:
+        html = page(built_site, rel)
+        nav = re.findall(r'<a\b[^>]*class="nav_link[^"]*"[^>]*>.*?</a>', html, re.S)
+        assert 'href="/"' in nav[0] and "Home" in nav[0], rel
+
+
+def test_screens_larger_column(built_site):
+    css = (built_site / "assets" / "css" / "clone.css").read_text(encoding="utf-8")
+    assert "/* Bigger screens" in css

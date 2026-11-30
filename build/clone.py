@@ -735,6 +735,31 @@ def nav_rework(html: str) -> str:
         _work, html, flags=re.S)
 
 
+def home_nav(html: str) -> str:
+    """A "Home" link first in the header (Bido, 30 Nov 2026).
+
+    A copy of the page's own About link, pointed at "/", so it keeps the
+    page's variant classes and the doubled label the hover roll needs. The
+    fullscreen menu already has Home. Idempotent.
+    """
+    if 'data-home-nav' in html:
+        return html
+
+    def _copy(m):
+        a = m.group(0)
+        new = re.sub(r'\s+aria-current="page"', "", a).replace(" w--current", "")
+        new = new.replace('href="/about-us/"', 'href="/" data-home-nav=""', 1)
+        new = re.sub(r'>(\s*)About(\s*)<', lambda t: ">" + t.group(1) + "Home" + t.group(2) + "<", new)
+        return new + a
+
+    html, n = re.subn(
+        r'<a\b[^>]*href="/about-us/"[^>]*class="[^"]*\bnav_link\b[^"]*"[^>]*>.*?</a>',
+        _copy, html, count=1, flags=re.S)
+    if not n:
+        raise SystemExit("home_nav: no About link in the header")
+    return html
+
+
 def helvi_connect_nav(html: str) -> str:
     """"HELVi Connect" in the header and the fullscreen menu, after Contact.
 
@@ -2871,6 +2896,7 @@ def transform(name: str, html: str, drop_hero: bool = True) -> str:
     html = strip_blog(html)
     html = nav_rework(html)
     html = helvi_connect_nav(html)
+    html = home_nav(html)
     html = menu_button_semantics(html)
     html = footer_socials(html)
     html = strip_dead_links(html)

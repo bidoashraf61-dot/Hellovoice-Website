@@ -223,38 +223,55 @@ def _chip(kind: str, glyph: str, value: str, unit: str, title: str = "") -> str:
             f'<span>{value}</span><span class="u-sr-only"> {unit}</span></span>')
 
 
-def _stat_line(code: str) -> str:
-    """Measured views and engagement for one reel, or nothing at all."""
+TILE_ICON = {"views": EYE, "engagement": SPARK, "likes": HEART,
+             "comments": SPEECH, "shares": SHARE, "reposts": REPOST}
+TILE_COLOUR = {"views": "#BA7517", "engagement": "#534AB7", "likes": "#D4537E",
+               "comments": "#378ADD", "shares": "#1D9E75", "reposts": "#1D9E75"}
+
+
+def _tile_cell(kind: str, value: str, label: str, title: str = "") -> str:
+    t = f' title="{esc(title)}"' if title else ""
+    return (f'<div class="ig_tile is-{kind}"{t} style="--tc:{TILE_COLOUR[kind]}">'
+            f'<span class="ig_tile_icon">{TILE_ICON[kind]}</span>'
+            f'<span class="ig_tile_num">{value}</span>'
+            f'<span class="ig_tile_label">{label}</span></div>')
+
+
+def _tiles(code: str) -> str:
+    """Labelled stat tiles (Bido, 30 Nov 2026: option C). Measured numbers
+    first; a reel without a view count falls back to what Instagram shows."""
     st = STATS.get(code) or {}
-    if not st.get("views"):
-        return ""
-    er = RS.engagement(st)
-    parts = [_chip("views", EYE, _compact(st["views"]), "views", f'{st["views"]:,} views')]
-    if er is not None:
-        parts.append(_chip("engagement", SPARK, f"{er * 100:.1f}%", "engagement",
-                           "(likes + comments + shares + saves) ÷ views"))
-    # the interactions behind that rate, each only when the reel publishes it
-    rest = [_chip(k, g, _compact(st[k]), k, f"{st[k]:,} {k}")
-            for k, g in (("likes", HEART), ("comments", SPEECH), ("shares", SHARE))
-            if st.get(k)]
-    return ('<p class="ig_card_stat">' + "".join(parts) + '</p>'
-            + ('<div class="ig_card_kpis">' + "".join(rest) + '</div>' if rest else ""))
+    cells = []
+    if st.get("views"):
+        cells.append(_tile_cell("views", _compact(st["views"]), "views", f'{st["views"]:,} views'))
+        er = RS.engagement(st)
+        if er is not None:
+            cells.append(_tile_cell("engagement", f"{er * 100:.1f}%", "engagement",
+                                    "(likes + comments + shares + saves) ÷ views"))
+        for k in ("likes", "comments", "shares"):
+            if st.get(k):
+                cells.append(_tile_cell(k, _compact(st[k]), k, f"{st[k]:,} {k}"))
+    else:
+        likes, comments, reposts = KPIS.get(code) or (None, None, None)
+        for k, v in (("likes", likes), ("comments", comments), ("reposts", reposts)):
+            if v is not None:
+                cells.append(_tile_cell(k, _compact(v), k, f"{v:,} {k}"))
+    return f'<div class="ig_tiles">{"".join(cells)}</div>' if cells else ""
 
 
-def _tile(p, i, group):
+def _tile(p, group, clone: bool = False):
     """One creator: their best reel, their handle, that reel's real numbers.
 
-    30 Nov 2026 (Bido): the portfolio speaks in creators, not brands — so the
-    campaign label is gone from the tile and the handle is shown. The play
-    control is a button and the permalink a separate link, so "watch here"
-    and "open on Instagram" stay distinct for a screen reader.
+    A clone is the copy that lets a row loop seamlessly: hidden from assistive
+    tech and out of the tab order, but it still plays when clicked.
     """
     handle = esc(p["handle"])
     code = pathlib.Path(p["thumb"]).stem
+    ah = ' aria-hidden="true"' if clone else ""
+    ti = ' tabindex="-1"' if clone else ""
     return (
-        f'<article class="ig_card" data-group="{esc(group)}"'
-        f'{"" if i < FIRST_BATCH else " hidden"}>'
-        f'<button type="button" class="ig_card_play"'
+        f'<article class="ig_card" data-group="{esc(group)}"{ah}>'
+        f'<button type="button" class="ig_card_play"{ti}'
         f' data-ig-embed="{esc(p["embed"])}"'
         f' data-title="@{handle}"'
         f' aria-label="Play the reel by @{handle}">'
@@ -266,12 +283,41 @@ def _tile(p, i, group):
         f'<span class="ig_card_meta"><span class="ig_card_type">{esc(group)}</span></span>'
         f'</button>'
         f'<p class="ig_card_handle">@{handle}</p>'
-        + _stat_line(code)
-        + ("" if STATS.get(code, {}).get("views") else _kpi_bar(code)) +
-        f'<a class="ig_card_link" href="{esc(p["permalink"])}"'
+        + _tiles(code) +
+        f'<a class="ig_card_link" href="{esc(p["permalink"])}"{ti}'
         f' target="_blank" rel="noopener noreferrer">'
         f'View on Instagram<span class="u-sr-only"> — @{handle}</span></a>'
         f'</article>')
+
+
+ROW_SIZE = 8          # creators per row before a type gets another row
+TYPE_COLOUR = {"Doctors & pharmacists": "#1D9E75", "Skincare & beauty": "#D4537E",
+               "Fashion & lifestyle": "#7F77DD", "all": "#E24B4A"}
+
+
+def creator_rows(group: str, members: list) -> str:
+    """One type as one or more self-scrolling rows (Bido, 30 Nov 2026).
+
+    Creators are dealt round-robin so every row starts strong; rows alternate
+    direction; each row is printed twice so the loop has somewhere to go.
+    """
+    n_rows = max(1, min(3, -(-len(members) // ROW_SIZE)))
+    rows = [members[i::n_rows] for i in range(n_rows)]
+    out = []
+    for r, row in enumerate(rows):
+        loop = len(row) >= 4
+        cards = "".join(_tile(p, group) for p in row)
+        clones = "".join(_tile(p, group, clone=True) for p in row) if loop else ""
+        out.append(
+            f'<div class="ig_row{" is-loop" if loop else ""}" data-dir="{"rtl" if r % 2 else "ltr"}"'
+            f' style="--n:{len(row)}">'
+            f'<div class="ig_row_track">{cards}{clones}</div></div>')
+    colour = TYPE_COLOUR.get(group, "#E24B4A")
+    return (f'<div class="ig_type" data-group="{esc(group)}" style="--chip:{colour}">'
+            f'<h3 class="ig_type_title"><span class="ig_type_dot" aria-hidden="true"></span>'
+            f'{esc(group)}<span class="ig_type_n">{len(members)}</span></h3>'
+            + "".join(out) + '</div>')
+
 
 
 # The site's own section divider, the one hairline the home page uses between
@@ -311,32 +357,6 @@ def group_creators(posts, types, stats):
         if members:
             out.append((t, members))
     return out
-
-
-def results_band(posts) -> str:
-    """Real totals for the reels on this page, all brands together.
-
-    Views and engagement appear once they are measured (build/reel_stats.py);
-    until then the band states only what the data already proves.
-    """
-    codes = [pathlib.Path(p["thumb"]).stem for p in posts]
-    by_code = {pathlib.Path(p["thumb"]).stem: p["handle"] for p in posts}
-    t = RS.totals(STATS, codes, by_code)
-    items = []
-    if t["views"]:
-        items.append((_compact(t["views"]), "views on these reels"))
-        if t["engagement"] is not None:
-            items.append((f'{t["engagement"] * 100:.1f}%', "average engagement"))
-    items.append((str(len({p["handle"] for p in posts})), "creators on these campaigns"))
-    items.append((str(len(posts)), "reels published"))
-    return (
-        '<section class="ig_results_section" aria-labelledby="ig-results-title">'
-        '<div class="padding_global"><div class="container">'
-        '<h2 class="ig_results_title" id="ig-results-title">Run end to end. Measured post by post.</h2>'
-        '<dl class="ig_results">'
-        + "".join(f'<div class="ig_results_item"><dt class="ig_results_label">{esc(l)}</dt>'
-                  f'<dd class="ig_results_num">{esc(n)}</dd></div>' for n, l in items)
-        + '</dl></div></div></section>')
 
 
 def by_strength(posts):
@@ -473,36 +493,33 @@ def build(html: str) -> str:
             for i, (t, b) in enumerate(STEPS))
         + '</ol>' + catalogue_button("is-after-steps") + '</div></div></section>')
 
-    # Creators by type (Bido, 30 Nov 2026): one card per creator, doctors
-    # first. The chips are real buttons carrying aria-pressed; "All" shows the
-    # whole set in type order, each type chip narrows to its own.
+    # Creators by type, as self-scrolling rows (Bido, 30 Nov 2026). The chips
+    # are real buttons carrying aria-pressed; each has its type's colour.
     groups = group_creators(posts, d.get("creator_types", {}), STATS)
-    cards = [(t, p) for t, members in groups for p in members]
-    n_cards = len(cards)
+    n_cards = sum(len(m) for _, m in groups)
     chip = ('<button type="button" class="ig_chip{on}" data-group="{g}" '
-            'aria-pressed="{pressed}">{label}<span class="ig_chip_n">{n}</span></button>')
+            'aria-pressed="{pressed}" style="--chip:{c}">'
+            '<span class="ig_chip_dot" aria-hidden="true"></span>{label}'
+            '<span class="ig_chip_n">{n}</span></button>')
     chips = ('<div class="ig_chips" role="group" aria-label="Show creators by type">'
-             + chip.format(on=" is-on", g="all", pressed="true", label="All creators", n=n_cards)
-             + "".join(chip.format(on="", g=esc(t), pressed="false", label=esc(t), n=len(m))
+             + chip.format(on=" is-on", g="all", pressed="true", c=TYPE_COLOUR["all"],
+                           label="All", n=n_cards)
+             + "".join(chip.format(on="", g=esc(t), pressed="false",
+                                   c=TYPE_COLOUR.get(t, "#E24B4A"), label=esc(t), n=len(m))
                        for t, m in groups)
              + '</div>')
 
     grid = (
-        DIVIDER + brand_band() + DIVIDER + results_band(posts) +
+        DIVIDER + brand_band() + DIVIDER +
         '<section class="ig_work_section"><div class="padding_global">'
         '<div class="container">'
         '<div class="section_header"><h2 data-title-anim="" class="service_section_title">'
-        'Our creators</h2>'
-        f'<div data-floating-badge="" class="floating_text">{n_cards} CREATORS</div></div>'
-        + chips +
-        '<div class="ig_grid" id="ig-grid">'
-        + "".join(_tile(p, i, t) for i, (t, p) in enumerate(cards))
-        + '</div>'
-        f'<button type="button" class="ig_more" data-ig-more'
-        f' data-step="{FIRST_BATCH}"{"" if n_cards > FIRST_BATCH else " hidden"}>'
-        f'Show more <span class="ig_more_count">'
-        f'({max(0, n_cards - FIRST_BATCH)} left)</span></button>'
-        '</div></div></section>')
+        'From our campaigns</h2>'
+        '<div data-floating-badge="" class="floating_text">SELECTED WORK</div></div>'
+        + chips + '</div></div>'
+        '<div class="ig_types" id="ig-grid">'
+        + "".join(creator_rows(t, m) for t, m in groups)
+        + '</div></section>')
 
     # The catalogue section follows the portfolio (client, 16 Sep 2026): the
     # visitor has seen the work before being offered the roster.

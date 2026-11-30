@@ -1625,65 +1625,38 @@
    * Chips are real buttons carrying aria-pressed, so the announced state and
    * the painted state come from the same attribute and cannot drift. */
   (function influencerGrid() {
-    var grid = $("#ig-grid");
-    var more = $("[data-ig-more]");
-    if (!grid) return;
-
-    var cards = $$(".ig_card", grid);
+    /* Creator rows by type (30 Nov 2026). The chips show one type or all;
+       each row scrolls itself in CSS and pauses on hover or focus. Under
+       reduced motion the rows are plain horizontal scrollers instead. */
+    var wrap = $("#ig-grid");
+    if (!wrap) return;
+    var types = $$(".ig_type", wrap);
     var chips = $$(".ig_chip");
-    var step = more ? (parseInt(more.getAttribute("data-step"), 10) || 24) : cards.length;
-    var count = more ? $(".ig_more_count", more) : null;
-    var filter = "all";
-    var shown = step;
-
-    var empty = document.createElement("p");
-    empty.className = "ig_empty";
-    empty.hidden = true;
-    empty.textContent = "No creators of that type yet.";
-    grid.parentNode.insertBefore(empty, grid.nextSibling);
-
-    function matching() {
-      return cards.filter(function (c) {
-        return filter === "all" || c.getAttribute("data-group") === filter;
-      });
-    }
-
-    function render() {
-      var m = matching();
-      cards.forEach(function (c) { c.hidden = true; });
-      m.slice(0, shown).forEach(function (c) { c.hidden = false; });
-      var left = Math.max(0, m.length - shown);
-      empty.hidden = m.length !== 0;
-      /* tell the entrance module that new tiles are now on screen */
-      window.dispatchEvent(new Event("hv:revealed"));
-      if (more) {
-        more.hidden = left === 0;
-        if (count) count.textContent = "(" + left + " left)";
-      }
-      ScrollTrigger.refresh();
-    }
-
     chips.forEach(function (chip) {
       chip.addEventListener("click", function () {
-        filter = chip.getAttribute("data-group");
-        shown = step;                       /* a new filter starts a new page */
+        var g = chip.getAttribute("data-group");
         chips.forEach(function (c) {
           var on = c === chip;
           c.setAttribute("aria-pressed", on ? "true" : "false");
           c.classList.toggle("is-on", on);
         });
-        render();
+        types.forEach(function (t) {
+          t.hidden = !(g === "all" || t.getAttribute("data-group") === g);
+        });
+        window.dispatchEvent(new Event("hv:revealed"));
+        if (window.ScrollTrigger) ScrollTrigger.refresh();
       });
     });
-
-    if (more) {
-      more.addEventListener("click", function () {
-        shown += step;
-        render();
-      });
+    /* rows only move while on screen, to save the battery */
+    var loops = $$(".ig_row.is-loop", wrap);
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (en) {
+        en.forEach(function (e) { e.target.classList.toggle("is-running", e.isIntersecting); });
+      }, { rootMargin: "100px 0px" });
+      loops.forEach(function (r) { io.observe(r); });
+    } else {
+      loops.forEach(function (r) { r.classList.add("is-running"); });
     }
-
-    render();
   })();
 
   /* IX2 a / a-2 — a brands-grid cell washes to rgba(255,255,255,.8) over
@@ -2034,7 +2007,7 @@
     function reelList() {
       var chip = $(".ig_chip[aria-pressed='true']");
       var g = chip ? chip.getAttribute("data-group") : "all";
-      return $$("#ig-grid .ig_card").filter(function (c) {
+      return $$("#ig-grid .ig_card:not([aria-hidden])").filter(function (c) {
         return g === "all" || c.getAttribute("data-group") === g;
       }).map(function (c) { return $("[data-ig-embed]", c); }).filter(Boolean);
     }
@@ -2209,6 +2182,10 @@
         if (ig && el.closest("#ig-grid")) {
           playlist = reelList();
           at = playlist.indexOf(el);
+          if (at < 0) {           /* a loop copy: step from its original */
+            var src0 = el.getAttribute("data-ig-embed");
+            at = playlist.findIndex(function (x) { return x.getAttribute("data-ig-embed") === src0; });
+          }
           if (at < 0) playlist = null;
         }
         open(src, ratio,

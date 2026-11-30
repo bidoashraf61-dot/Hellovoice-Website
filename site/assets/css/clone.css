@@ -6466,3 +6466,72 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
 .nav_link.is-helvi:hover .hc_nav_icon, .nav_link.is-helvi:focus-visible .hc_nav_icon { transform: rotate(-8deg) scale(1.08); }
 .hc_nav_icon.is-menu { width: 56px; height: 56px; margin: 0; }
 @media (prefers-reduced-motion: reduce) { .hc_nav_icon { transition: none; } }
+
+/* ---- 30 Nov 2026, round 3 (Bido) ---------------------------------------- */
+
+/* Colourful type filters: each chip carries its type's colour (--chip) as a
+   dot, a tinted ground and, when chosen, the full colour. */
+.ig_chips { gap: 10px; margin-top: 28px; }
+.ig_chip {
+  gap: 10px; min-height: 48px; padding: 0 18px 0 14px; font-size: .9375rem; font-weight: 500; letter-spacing: 0;
+  border: 1.5px solid color-mix(in srgb, var(--chip) 35%, transparent);
+  background: color-mix(in srgb, var(--chip) 9%, #fff); color: #1b1b1b;
+  transition: background-color .25s cubic-bezier(.16,1,.3,1), border-color .25s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1), box-shadow .25s cubic-bezier(.16,1,.3,1);
+}
+.ig_chip_dot { width: 10px; height: 10px; border-radius: 50%; background: var(--chip); flex: none; }
+.ig_chip_n { opacity: 1; min-width: 26px; padding: 2px 8px; border-radius: 999px; font-size: .8125rem; background: color-mix(in srgb, var(--chip) 16%, #fff); color: color-mix(in srgb, var(--chip) 70%, #000); text-align: center; }
+.ig_chip:hover { border-color: var(--chip); transform: translateY(-1px); box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--chip) 70%, transparent); }
+.ig_chip[aria-pressed="true"] { background: var(--chip); border-color: var(--chip); color: #fff; box-shadow: 0 8px 20px -10px var(--chip); }
+.ig_chip[aria-pressed="true"] .ig_chip_dot { background: #fff; }
+.ig_chip[aria-pressed="true"] .ig_chip_n { background: rgba(255,255,255,.22); color: #fff; }
+
+/* Rows per type: full-bleed, self-scrolling, paused on hover or focus. */
+.ig_types { display: grid; gap: clamp(36px, 4vw, 56px); margin-top: clamp(28px, 3vw, 40px); padding-bottom: clamp(48px, 5vw, 80px); }
+.ig_type[hidden] { display: none; }
+.ig_type_title {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding-inline: max(var(--_spacing---spacing-primitives--24px, 24px), calc((100vw - 1440px) / 2 + 72px));
+  font-family: var(--_typography---font-family--heading-font); font-size: clamp(1.5rem, 2.2vw, 2rem); text-transform: uppercase; letter-spacing: .01em;
+}
+.ig_type_dot { width: 12px; height: 12px; border-radius: 50%; background: var(--chip); }
+.ig_type_n { font-family: inherit; font-size: .75em; color: var(--chip); }
+.ig_row { overflow: hidden; padding-block: 6px 10px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent); }
+.ig_row + .ig_row { margin-top: 14px; }
+.ig_row_track { display: flex; gap: 20px; width: max-content; padding-inline: 20px; }
+.ig_row .ig_card { width: clamp(200px, 17vw, 250px); flex: none; }
+.ig_row.is-loop.is-running .ig_row_track { animation: ig-row calc(var(--n) * 5.5s) linear infinite; }
+.ig_row.is-loop[data-dir="rtl"].is-running .ig_row_track { animation-direction: reverse; }
+.ig_row:hover .ig_row_track, .ig_row:focus-within .ig_row_track { animation-play-state: paused; }
+@keyframes ig-row { from { transform: translateX(0); } to { transform: translateX(calc(-50% - 10px)); } }
+@media (prefers-reduced-motion: reduce) {
+  .ig_row { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+  .ig_row .ig_row_track { animation: none !important; }
+  .ig_row .ig_card[aria-hidden] { display: none; }
+}
+@media screen and (max-width: 767px) {
+  .ig_row .ig_card { width: 62vw; }
+  .ig_row.is-loop.is-running .ig_row_track { animation-duration: calc(var(--n) * 4s); }
+}
+
+/* Stat tiles (option C): labelled, colour-keyed, three to a row. */
+.ig_tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 2px; }
+.ig_tile { display: grid; gap: 1px; padding: 7px 8px 6px; border-radius: 10px; background: color-mix(in srgb, var(--tc) 8%, #f6f3ee); }
+.ig_tile_icon { color: var(--tc); line-height: 0; }
+.ig_tile_icon svg { width: 14px; height: 14px; }
+.ig_tile_num { font-size: .9375rem; font-weight: 700; color: #161616; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.ig_tile_label { font-size: .6875rem; color: #5f5e5a; text-transform: lowercase; line-height: 1.2; }
+
+/* HelloVoice mark instead of the "A HelloVoice product" line. */
+.hc_note { margin-top: 22px; }
+.hc_maker { display: block; width: 132px; height: auto; opacity: .9; }
+
+/* Bigger screens: the loop takes the larger share of the section and runs
+   past the container edge on wide screens. */
+.hc_inner { grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr); width: min(100%, 1320px); }
+@media screen and (min-width: 1280px) { .hc_screens { margin-right: calc((1320px - 100vw) / 2 * .35); } }
+@media screen and (max-width: 991px) { .hc_inner { grid-template-columns: 1fr; } .hc_screens { margin-right: 0; } }
+@media screen and (max-width: 767px) {
+  .ig_chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -20px; padding: 4px 20px 10px; scrollbar-width: none; }
+  .ig_chips::-webkit-scrollbar { display: none; }
+  .ig_chip { flex: none; min-height: 42px; }
+}
+@media screen and (max-width: 767px) { .ig_row { -webkit-mask-image: none; mask-image: none; } }
