@@ -74,7 +74,7 @@ def test_kpi_icons_are_typed(built_site):
     html = _work(page(built_site, INF))
     kinds = set(re.findall(r'class="ig_kpi is-(\w+)"', html))
     assert {"likes", "comments"} <= kinds
-    assert kinds <= {"likes", "comments", "reposts", "views", "engagement"}
+    assert kinds <= {"likes", "comments", "reposts", "shares", "views", "engagement"}
     assert 'class="ig_kpi"' not in html          # every chip names its kind
 
 
@@ -110,3 +110,33 @@ def test_new_doctors_listed_first(built_site):
     docs = re.findall(r'data-group="Doctors &amp; pharmacists".*?class="ig_card_handle">@([\w.]+)<', html, re.S)
     for h in ["drabdelmagiedkamel", "dr.mahmoud.91", "drmohamed.ghanem", "dr_ahmedzaki3"]:
         assert h in docs, h
+
+
+def test_measured_cards_show_full_breakdown(built_site):
+    import reel_stats as RS
+    stats = RS.load()
+    html = _work(page(built_site, INF))
+    checked = 0
+    for card in re.findall(r'<article class="ig_card".*?</article>', html, re.S):
+        code = re.search(r'/assets/ig/([\w-]+)\.webp', card).group(1)
+        st = stats.get(code) or {}
+        if not st.get("views"):
+            continue
+        assert "is-views" in card and "is-engagement" in card, code
+        if st.get("shares"):
+            assert "is-shares" in card, code
+        checked += 1
+    assert checked > 20
+
+
+def test_results_band_shows_views(built_site):
+    band = re.search(r'<section class="ig_results_section".*?</section>', page(built_site, INF), re.S).group(0)
+    assert "views on these reels" in band and "average engagement" in band
+
+
+def test_compact_millions():
+    import influencer_page as IP
+    assert IP._compact(6018749) == "6M"
+    assert IP._compact(1260000) == "1.3M"
+    assert IP._compact(162070) == "162.1k"
+    assert IP._compact(950) == "950"

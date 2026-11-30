@@ -6457,3 +6457,4 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
   height: min(calc(100dvh - 150px), 900px) !important;
   width: min(calc(100vw - 32px), 540px, calc((min(100dvh - 150px, 900px) - 185px) / 1.25)) !important;
 }
+.ig_kpi.is-shares .ig_kpi_icon { --c1: #22d3ee; --c2: #0e7490; }

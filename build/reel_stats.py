@@ -25,20 +25,29 @@ ACTOR = "data-slayer~instagram-post-details"
 API = "https://api.apify.com/v2"
 
 
-def engagement(s: dict) -> float | None:
-    views = s.get("views")
-    likes, comments = s.get("likes"), s.get("comments")
-    if not views or (likes is None and comments is None):
+INTERACTIONS = ("likes", "comments", "shares", "saves")
+
+
+def _inter(s: dict) -> int | None:
+    vals = [s.get(k) for k in INTERACTIONS]
+    if all(v is None for v in vals):
         return None
-    return ((likes or 0) + (comments or 0)) / views
+    return sum(v or 0 for v in vals)
+
+
+def engagement(s: dict) -> float | None:
+    """(likes + comments + shares + saves) / views — Bido's rule, every reel."""
+    views, inter = s.get("views"), _inter(s)
+    if not views or inter is None:
+        return None
+    return inter / views
 
 
 def totals(stats: dict[str, dict], shortcodes: list[str],
            creators_by_code: dict[str, str]) -> dict:
     measured = [c for c in shortcodes if (stats.get(c) or {}).get("views")]
     views = sum(stats[c]["views"] for c in measured)
-    inter = sum((stats[c].get("likes") or 0) + (stats[c].get("comments") or 0)
-                for c in measured)
+    inter = sum(_inter(stats[c]) or 0 for c in measured)
     return {
         "views": views,
         "engagement": inter / views if views else None,
@@ -71,10 +80,19 @@ def _num(item: dict, *keys) -> int | None:
     return None
 
 
+def parse_item(it: dict) -> tuple[str, dict]:
+    return it.get("code") or it.get("shortCode") or "", {
+        "views": _num(it, "play_count", "view_count", "videoPlayCount"),
+        "likes": _num(it, "like_count", "likesCount"),
+        "comments": _num(it, "comment_count", "commentsCount"),
+        "shares": _num(it, "share_count"),
+        "saves": _num(it, "save_count"),
+    }
+
+
 def fetch(shortcodes: list[str], token: str, max_usd: float = 1.0) -> dict[str, dict]:
-    urls = [f"https://www.instagram.com/reel/{c}/" for c in shortcodes]
     run = _call("POST", f"{API}/acts/{ACTOR}/runs?maxTotalChargeUsd={max_usd}",
-                token, {"urls": urls, "postUrls": urls})["data"]
+                token, {"postUrls": shortcodes})["data"]
     while run["status"] in ("READY", "RUNNING"):
         time.sleep(10)
         run = _call("GET", f"{API}/actor-runs/{run['id']}", token)["data"]
@@ -84,14 +102,9 @@ def fetch(shortcodes: list[str], token: str, max_usd: float = 1.0) -> dict[str, 
                   token)
     out: dict[str, dict] = {}
     for it in items:
-        code = it.get("shortCode") or it.get("shortcode") or it.get("code")
-        if code not in shortcodes:
-            continue
-        out[code] = {
-            "views": _num(it, "videoPlayCount", "playCount", "videoViewCount", "views"),
-            "likes": _num(it, "likesCount", "likeCount", "likes"),
-            "comments": _num(it, "commentsCount", "commentCount", "comments"),
-        }
+        code, st = parse_item(it)
+        if code in shortcodes:
+            out[code] = st
     return out
 
 

@@ -112,7 +112,10 @@ STATS = RS.load()
 
 
 def _compact(n):
-    """1200 -> 1.2k. A four-figure count in a 20px bar wraps the row."""
+    """1200 -> 1.2k, 6018749 -> 6M. A four-figure count in a 20px bar wraps the row."""
+    if n >= 1_000_000:
+        s = f"{n/1_000_000:.1f}".rstrip("0").rstrip(".")
+        return s + "M"
     if n >= 1000:
         s = f"{n/1000:.1f}".rstrip("0").rstrip(".")
         return s + "k"
@@ -208,6 +211,8 @@ EYE = ('<svg viewBox="0 0 24 24" width="13" height="13" fill="none" '
        'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" '
        'stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 4.5 12 4.5 '
        '22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>')
+SHARE = ('<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" '
+         'aria-hidden="true"><path d="M2 21 23 12 2 3v7l15 2-15 2z"/></svg>')
 SPARK = ('<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" '
          'aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>')
 
@@ -226,8 +231,14 @@ def _stat_line(code: str) -> str:
     er = RS.engagement(st)
     parts = [_chip("views", EYE, _compact(st["views"]), "views", f'{st["views"]:,} views')]
     if er is not None:
-        parts.append(_chip("engagement", SPARK, f"{er * 100:.1f}%", "engagement"))
-    return '<p class="ig_card_stat">' + "".join(parts) + '</p>'
+        parts.append(_chip("engagement", SPARK, f"{er * 100:.1f}%", "engagement",
+                           "(likes + comments + shares + saves) ÷ views"))
+    # the interactions behind that rate, each only when the reel publishes it
+    rest = [_chip(k, g, _compact(st[k]), k, f"{st[k]:,} {k}")
+            for k, g in (("likes", HEART), ("comments", SPEECH), ("shares", SHARE))
+            if st.get(k)]
+    return ('<p class="ig_card_stat">' + "".join(parts) + '</p>'
+            + ('<div class="ig_card_kpis">' + "".join(rest) + '</div>' if rest else ""))
 
 
 def _tile(p, i, group):
