@@ -27,6 +27,7 @@ import pathlib
 import re
 
 import helvi_connect as HCX
+import reel_stats as RS
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "content" / "influencer.json"
@@ -107,6 +108,7 @@ def _kpis():
 
 
 KPIS = _kpis()
+STATS = RS.load()
 
 
 def _compact(n):
@@ -201,40 +203,109 @@ def brand_band() -> str:
         '</div></section>')
 
 
-def _tile(p, i):
-    """One tile: the post's own poster, with the handle and campaign over it.
+def _stat_line(code: str) -> str:
+    """Measured views and engagement for one reel, or nothing at all."""
+    st = STATS.get(code) or {}
+    if not st.get("views"):
+        return ""
+    er = RS.engagement(st)
+    parts = [f'<span><b>{_compact(st["views"])}</b> views</span>']
+    if er is not None:
+        parts.append(f'<span><b>{er * 100:.1f}%</b> engagement</span>')
+    return '<p class="ig_card_stat">' + "".join(parts) + '</p>'
 
-    The play control is a button and the permalink is a separate link beneath,
-    so "watch here" and "open on Instagram" stay distinguishable to a screen
-    reader instead of collapsing into one ambiguous target.
+
+def _tile(p, i, group):
+    """One creator: their best reel, their handle, that reel's real numbers.
+
+    30 Nov 2026 (Bido): the portfolio speaks in creators, not brands — so the
+    campaign label is gone from the tile and the handle is shown. The play
+    control is a button and the permalink a separate link, so "watch here"
+    and "open on Instagram" stay distinct for a screen reader.
     """
     handle = esc(p["handle"])
-    camp = esc(p.get("campaign", "Other campaigns"))
+    code = pathlib.Path(p["thumb"]).stem
     return (
-        f'<article class="ig_card" data-campaign="{camp}"'
+        f'<article class="ig_card" data-group="{esc(group)}"'
         f'{"" if i < FIRST_BATCH else " hidden"}>'
         f'<button type="button" class="ig_card_play"'
         f' data-ig-embed="{esc(p["embed"])}"'
-        f' data-title="@{handle} — {camp}"'
-        f' aria-label="Play the reel by @{handle} for {camp}">'
+        f' data-title="@{handle}"'
+        f' aria-label="Play the reel by @{handle}">'
         f'<img class="ig_card_img" src="{esc(p["thumb"])}" alt="" loading="lazy"'
         f' decoding="async" width="480" height="854"/>'
         f'<span class="ig_card_glyph" aria-hidden="true">'
         f'<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">'
         f'<path d="M8 5v14l11-7z"/></svg></span>'
-        # The creator's handle is deliberately not shown. The client's call is
-        # that the page sells the campaign, not the roster — and a wall of
-        # third-party handles reads as their credits, not HelloVoice's. The
-        # handle stays in the accessible name and the outbound link so the work
-        # is still attributable, just not shouted.
-        f'<span class="ig_card_meta">'
-        f'<span class="ig_card_campaign">{camp}</span></span>'
+        f'<span class="ig_card_meta"><span class="ig_card_type">{esc(group)}</span></span>'
         f'</button>'
-        + _kpi_bar(pathlib.Path(p["thumb"]).stem) +
+        f'<p class="ig_card_handle">@{handle}</p>'
+        + _stat_line(code)
+        + ("" if STATS.get(code, {}).get("views") else _kpi_bar(code)) +
         f'<a class="ig_card_link" href="{esc(p["permalink"])}"'
         f' target="_blank" rel="noopener noreferrer">'
         f'View on Instagram<span class="u-sr-only"> — @{handle}</span></a>'
         f'</article>')
+
+
+# Creator types, in the order the page shows them: doctors first (Bido's rule).
+TYPES = ["Doctors & pharmacists", "Skincare & beauty", "Fashion & lifestyle"]
+FALLBACK_TYPE = TYPES[-1]
+
+
+def _score(post, stats):
+    code = (post.get("thumb") or "").rsplit("/", 1)[-1].rsplit(".", 1)[0] or post.get("code")
+    views = (stats.get(code) or stats.get(post.get("code")) or {}).get("views") or 0
+    vals = KPIS.get(code)
+    eng = sum(v for v in vals if v is not None) if vals else 0
+    return (views, eng)
+
+
+def group_creators(posts, types, stats):
+    """One card per creator (their best reel), grouped by type in TYPES order.
+
+    Best reel = most views, then most likes + comments + reposts. Within a
+    type, creators run strongest first. An unclassified handle falls into
+    the last type rather than vanishing; a type with no creators is left out.
+    """
+    best = {}
+    for p in posts:
+        h = p["handle"]
+        if h not in best or _score(p, stats) > _score(best[h], stats):
+            best[h] = p
+    out = []
+    for t in TYPES:
+        members = [p for h, p in best.items() if types.get(h, FALLBACK_TYPE) == t]
+        members.sort(key=lambda p: (tuple(-x for x in _score(p, stats)), p.get("code") or ""))
+        if members:
+            out.append((t, members))
+    return out
+
+
+def results_band(posts) -> str:
+    """Real totals for the reels on this page, all brands together.
+
+    Views and engagement appear once they are measured (build/reel_stats.py);
+    until then the band states only what the data already proves.
+    """
+    codes = [pathlib.Path(p["thumb"]).stem for p in posts]
+    by_code = {pathlib.Path(p["thumb"]).stem: p["handle"] for p in posts}
+    t = RS.totals(STATS, codes, by_code)
+    items = []
+    if t["views"]:
+        items.append((_compact(t["views"]), "views on these reels"))
+        if t["engagement"] is not None:
+            items.append((f'{t["engagement"] * 100:.1f}%', "average engagement"))
+    items.append((str(len({p["handle"] for p in posts})), "creators on these campaigns"))
+    items.append((str(len(posts)), "reels published"))
+    return (
+        '<section class="ig_results_section" aria-labelledby="ig-results-title">'
+        '<div class="padding_global"><div class="container">'
+        '<h2 class="ig_results_title" id="ig-results-title">Run end to end. Measured post by post.</h2>'
+        '<dl class="ig_results">'
+        + "".join(f'<div class="ig_results_item"><dt class="ig_results_label">{esc(l)}</dt>'
+                  f'<dd class="ig_results_num">{esc(n)}</dd></div>' for n, l in items)
+        + '</dl></div></div></section>')
 
 
 def by_strength(posts):
@@ -307,7 +378,9 @@ def catalogue_button(extra: str = "") -> str:
 
 def build(html: str) -> str:
     d = load()
-    posts = by_strength([p for p in d["posts"] if not _pulled(p)])
+    brands = set(d.get("brand_accounts", []))
+    posts = by_strength([p for p in d["posts"]
+                         if not _pulled(p) and p["handle"] not in brands])
     creators = d["creators"]
     n_posts = len(posts)
     n_creators = len(creators)
@@ -369,29 +442,35 @@ def build(html: str) -> str:
             for i, (t, b) in enumerate(STEPS))
         + '</ol>' + catalogue_button("is-after-steps") + '</div></div></section>')
 
-    # Filter chips. Real buttons carrying aria-pressed, not clickable divs, and
-    # the collection wraps rather than clipping — both per the UX guidance for
-    # compact interactive controls.
-    # The brand chips are gone at the client's request. Every tile still names
-    # its campaign, so the information is not lost — it just no longer invites
-    # the visitor to slice a 47-creator body of work into a client list.
-    chips = ""
+    # Creators by type (Bido, 30 Nov 2026): one card per creator, doctors
+    # first. The chips are real buttons carrying aria-pressed; "All" shows the
+    # whole set in type order, each type chip narrows to its own.
+    groups = group_creators(posts, d.get("creator_types", {}), STATS)
+    cards = [(t, p) for t, members in groups for p in members]
+    n_cards = len(cards)
+    chip = ('<button type="button" class="ig_chip{on}" data-group="{g}" '
+            'aria-pressed="{pressed}">{label}<span class="ig_chip_n">{n}</span></button>')
+    chips = ('<div class="ig_chips" role="group" aria-label="Show creators by type">'
+             + chip.format(on=" is-on", g="all", pressed="true", label="All creators", n=n_cards)
+             + "".join(chip.format(on="", g=esc(t), pressed="false", label=esc(t), n=len(m))
+                       for t, m in groups)
+             + '</div>')
 
     grid = (
-        brand_band() +
+        brand_band() + results_band(posts) +
         '<section class="ig_work_section"><div class="padding_global">'
         '<div class="container">'
         '<div class="section_header"><h2 data-title-anim="" class="service_section_title">'
-        'The work</h2>'
-        f'<div data-floating-badge="" class="floating_text">{n_posts} SELECTED</div></div>'
+        'Our creators</h2>'
+        f'<div data-floating-badge="" class="floating_text">{n_cards} CREATORS</div></div>'
         + chips +
         '<div class="ig_grid" id="ig-grid">'
-        + "".join(_tile(p, i) for i, p in enumerate(posts))
+        + "".join(_tile(p, i, t) for i, (t, p) in enumerate(cards))
         + '</div>'
         f'<button type="button" class="ig_more" data-ig-more'
-        f' data-step="{FIRST_BATCH}">'
+        f' data-step="{FIRST_BATCH}"{"" if n_cards > FIRST_BATCH else " hidden"}>'
         f'Show more <span class="ig_more_count">'
-        f'({n_posts - FIRST_BATCH} left)</span></button>'
+        f'({max(0, n_cards - FIRST_BATCH)} left)</span></button>'
         '</div></div></section>')
 
     # The catalogue section follows the portfolio (client, 16 Sep 2026): the

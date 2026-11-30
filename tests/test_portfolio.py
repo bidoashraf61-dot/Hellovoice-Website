@@ -1,0 +1,70 @@
+import json
+import re
+
+from conftest import page, ROOT
+
+INF = "service/influencer-campaigns/index.html"
+
+
+def _work(html):
+    return re.search(r'<section class="ig_work_section".*?</section>', html, re.S).group(0)
+
+
+def test_group_order_and_fallback():
+    import influencer_page as IP
+    posts = [{"handle": "a", "code": "1", "thumb": "/x/1.webp"},
+             {"handle": "b", "code": "2", "thumb": "/x/2.webp"},
+             {"handle": "c", "code": "3", "thumb": "/x/3.webp"},
+             {"handle": "c", "code": "4", "thumb": "/x/4.webp"}]
+    types = {"a": IP.TYPES[0], "b": IP.TYPES[-1]}
+    stats = {"2": {"views": 10}, "3": {"views": 500}, "4": {"views": 900}}
+    groups = IP.group_creators(posts, types, stats)
+    assert [g for g, _ in groups] == [IP.TYPES[0], IP.TYPES[-1]]
+    last = groups[-1][1]
+    assert [p["handle"] for p in last] == ["c", "b"]          # by best-reel views
+    assert last[0]["code"] == "4"                              # c's best reel
+    assert sum(len(v) for _, v in groups) == 3                 # one card per creator
+
+
+def test_no_empty_tabs(built_site):
+    html = _work(page(built_site, INF))
+    chips = re.findall(r'<button[^>]*class="ig_chip[^"]*"[^>]*data-group="([^"]+)"', html)
+    for g in chips:
+        if g != "all":
+            assert f'data-group="{g}"' in html.split("ig-grid", 1)[1], g
+
+
+def test_no_brand_on_cards(built_site):
+    html = _work(page(built_site, INF))
+    d = json.loads((ROOT / "content" / "influencer.json").read_text(encoding="utf-8"))
+    for c in d["campaigns"]:
+        assert c["name"] not in html, c["name"]
+
+
+def test_handles_shown(built_site):
+    html = _work(page(built_site, INF))
+    assert re.search(r'class="ig_card_handle">@[\w.]+<', html)
+
+
+def test_results_band(built_site):
+    html = page(built_site, INF)
+    band = re.search(r'<section class="ig_results_section".*?</section>', html, re.S)
+    assert band, "results band missing"
+    b = band.group(0)
+    assert "on these campaigns" in b
+    assert "ig_results_num" in b
+    assert html.index("ig_results_section") < html.index("ig_work_section")
+
+
+def test_card_without_stats(built_site):
+    import reel_stats as RS
+    stats = RS.load()
+    html = _work(page(built_site, INF))
+    for card in re.findall(r'<article class="ig_card".*?</article>', html, re.S):
+        code = re.search(r'/assets/ig/([\w-]+)\.webp', card).group(1)
+        has_views = bool((stats.get(code) or {}).get("views"))
+        assert ("ig_card_stat" in card) == has_views, code
+
+
+def test_brand_account_not_a_creator(built_site):
+    assert "@svr_saudi" not in _work(page(built_site, INF))

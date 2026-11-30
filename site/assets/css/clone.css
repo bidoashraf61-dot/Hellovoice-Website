@@ -6350,3 +6350,38 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
   .footer_links { grid-template-columns: 1fr; gap: 28px; }
 }
 .footer_product_cta { white-space: nowrap; }
+
+/* Influencer portfolio, creator-led (30 Nov 2026). The results band states the
+   measured totals across every brand together, in a ruled row rather than
+   floating stat cards; the grid below is one card per creator, typed and
+   filterable, doctors first. */
+.ig_results_section { padding-block: clamp(40px, 5vw, 72px) clamp(8px, 1.5vw, 20px); }
+.ig_results_title {
+  margin: 0 0 clamp(18px, 2vw, 28px); max-width: 22ch; text-wrap: balance;
+  font-size: clamp(2rem, 3.6vw, 3.25rem); line-height: .92; text-transform: uppercase;
+}
+.ig_results {
+  margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  border-top: 1px solid rgba(18,18,18,.18); border-bottom: 1px solid rgba(18,18,18,.18);
+}
+.ig_results_item { display: flex; flex-direction: column-reverse; gap: 6px; padding: 18px 20px 18px 0; }
+.ig_results_item + .ig_results_item { border-left: 1px solid rgba(18,18,18,.12); padding-left: 20px; }
+.ig_results_num {
+  margin: 0; font-family: var(--_typography---font-family--heading-font);
+  font-size: clamp(2.5rem, 4.4vw, 4rem); line-height: .9; font-variant-numeric: tabular-nums; color: var(--vivid-red);
+}
+.ig_results_label { font-size: .8125rem; letter-spacing: .08em; text-transform: uppercase; opacity: .7; }
+@media screen and (max-width: 479px) {
+  .ig_results { grid-template-columns: 1fr 1fr; }
+  .ig_results_item:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .ig_results_item:nth-child(n+3) { border-top: 1px solid rgba(18,18,18,.12); }
+}
+
+.ig_chips { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: var(--_spacing---spacing-primitives--32px, 32px); }
+.ig_chip:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 3px; }
+.ig_card_type { font-size: .6875rem; letter-spacing: .12em; text-transform: uppercase; opacity: .82; }
+.ig_card > .ig_card_handle { margin: 2px 0 0; font-size: .9375rem; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.ig_card_stat { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .8125rem; opacity: .85; }
+.ig_card_stat b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ig_results_section { padding-bottom: clamp(56px, 6vw, 96px); }
+.ig_results_item { justify-content: flex-end; }

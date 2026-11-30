@@ -1639,12 +1639,12 @@
     var empty = document.createElement("p");
     empty.className = "ig_empty";
     empty.hidden = true;
-    empty.textContent = "No films in that campaign yet.";
+    empty.textContent = "No creators of that type yet.";
     grid.parentNode.insertBefore(empty, grid.nextSibling);
 
     function matching() {
       return cards.filter(function (c) {
-        return filter === "all" || c.getAttribute("data-campaign") === filter;
+        return filter === "all" || c.getAttribute("data-group") === filter;
       });
     }
 
@@ -1665,7 +1665,7 @@
 
     chips.forEach(function (chip) {
       chip.addEventListener("click", function () {
-        filter = chip.getAttribute("data-campaign");
+        filter = chip.getAttribute("data-group");
         shown = step;                       /* a new filter starts a new page */
         chips.forEach(function (c) {
           var on = c === chip;
