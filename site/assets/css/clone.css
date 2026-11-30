@@ -6246,3 +6246,83 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
    the light pages), so the pill uses a neutral grey that holds on both. */
 .nav_link.is-helvi { border-color: rgba(140,140,140,.55); background-color: rgba(140,140,140,.12); }
 .nav_link.is-helvi:hover, .nav_link.is-helvi:focus-visible { border-color: rgba(140,140,140,.9); background-color: rgba(140,140,140,.24); }
+
+/* HELVi Connect — the product section (30 Nov 2026). Sits after The Four Coats
+   on Home, before the call to action on About, and in place of the old
+   catalogue block on Influencer Campaigns. Near-black like the film band above
+   it, told apart by Helvy's own red glowing from behind the screens, the
+   lime of his signal waves on the one primary action, and a product frame
+   for the loop rather than a phone-shaped reel. */
+.hc_section {
+  position: relative; isolation: isolate; overflow: clip;
+  background: #0b0b0c; color: var(--white);
+  padding-block: clamp(64px, 7vw, 120px);
+  border-top: 1px solid rgba(255,255,255,.08);
+}
+.hc_glow {
+  position: absolute; z-index: 0; pointer-events: none;
+  right: -12%; top: 50%; width: min(70vw, 980px); aspect-ratio: 1; translate: 0 -50%;
+  background: radial-gradient(closest-side, rgba(229,57,43,.30), rgba(229,57,43,.10) 48%, rgba(229,57,43,0) 72%);
+}
+.hc_section .padding_global { position: relative; z-index: 1; }
+.hc_inner {
+  display: grid; align-items: center;
+  grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr);
+  gap: clamp(36px, 5vw, 88px);
+  width: min(100%, 1240px); margin-inline: auto;
+}
+.hc_logo { display: block; width: clamp(190px, 17vw, 250px); height: auto; margin: 0 0 clamp(22px, 2.4vw, 34px) -4px; }
+.hc_title {
+  margin: 0; max-width: 15ch; text-wrap: balance;
+  color: var(--white);
+  font-size: clamp(2.4rem, 4.4vw, 4.25rem); line-height: .9; text-transform: uppercase;
+}
+.hc_lede { margin: 18px 0 0; max-width: 42ch; font-size: 1.0625rem; line-height: 1.6; color: rgba(255,255,255,.78); }
+.hc_modules { list-style: none; margin: clamp(26px, 2.8vw, 38px) 0 0; padding: 0; display: grid; gap: 4px; }
+.hc_module { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.1); }
+.hc_module:last-child { border-bottom: 1px solid rgba(255,255,255,.1); }
+.hc_module_mark { flex: none; width: 52px; height: 52px; object-fit: contain; }
+.hc_module_text { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
+.hc_module_name { font-family: var(--_typography---font-family--heading-font); font-size: 1.5rem; letter-spacing: .02em; text-transform: uppercase; color: var(--white); }
+.hc_module_line { font-size: 1rem; color: rgba(255,255,255,.72); }
+.hc_actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: clamp(26px, 2.8vw, 36px); }
+.hc_btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+  min-height: 54px; padding: 13px 26px; border-radius: 999px; text-decoration: none;
+  font-family: var(--_typography---font-family--heading-font); font-size: 1.1875rem; letter-spacing: .02em;
+  transition: transform .2s cubic-bezier(.16,1,.3,1), background-color .25s cubic-bezier(.16,1,.3,1), border-color .25s cubic-bezier(.16,1,.3,1);
+}
+.hc_btn.is-primary { background: var(--lime); color: #121212; border: 2px solid #000; }
+.hc_btn.is-primary svg { transition: transform .25s cubic-bezier(.16,1,.3,1); }
+.hc_btn.is-primary:hover svg { transform: translateX(3px); }
+.hc_btn.is-quiet { color: var(--white); border: 1px solid rgba(255,255,255,.38); }
+.hc_btn.is-quiet:hover { border-color: var(--white); background: rgba(255,255,255,.06); }
+.hc_btn:active { transform: scale(.97); }
+.hc_btn:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 3px; }
+.hc_note { margin: 18px 0 0; font-size: .6875rem; letter-spacing: .14em; text-transform: uppercase; color: rgba(255,255,255,.55); }
+
+/* The screens: a quiet browser frame, so the loop reads as software. */
+.hc_screens {
+  margin: 0; border-radius: 16px; overflow: hidden;
+  background: #151517; border: 1px solid rgba(255,255,255,.14);
+  box-shadow: 0 40px 100px -20px rgba(0,0,0,.75), 0 12px 30px -12px rgba(229,57,43,.25);
+}
+.hc_screens_bar { display: flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; background: #1c1c1f; border-bottom: 1px solid rgba(255,255,255,.08); }
+.hc_screens_bar i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.18); }
+.hc_screens_bar span { margin-left: 10px; font-size: .6875rem; letter-spacing: .02em; color: rgba(255,255,255,.45); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hc_screens_video { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; background: #0e0e10; }
+
+@media screen and (max-width: 991px) {
+  .hc_inner { grid-template-columns: 1fr; }
+  .hc_screens { order: -1; }
+  .hc_glow { right: -40%; top: 18%; width: 120vw; }
+}
+@media screen and (max-width: 479px) {
+  .hc_btn { flex: 1 1 100%; }
+  .hc_screens_bar span { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hc_btn, .hc_btn svg { transition: none; }
+}
+.hc_title { max-width: 13em; font-size: clamp(2.3rem, 3.7vw, 3.75rem); }
+.hc_screens_bar span { text-transform: none; }

@@ -26,6 +26,8 @@ import json
 import pathlib
 import re
 
+import helvi_connect as HCX
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DATA = ROOT / "content" / "influencer.json"
 
@@ -292,97 +294,15 @@ CATALOGUE_URL = "https://influencer-catalogue.hellovoice.co.uk/"
 # the same host. The header's "HELVi Connect" (clone.helvi_connect_nav) and the
 # line under the catalogue button both point here.
 CLIENT_LOGIN_URL = CATALOGUE_URL
-CATALOGUE_BENEFITS = [
-    ("Browse the roster", "Creators sorted by tier — nano to macro — and by "
-                          "category: beauty, skincare, hair care, fragrance, "
-                          "make-up and lifestyle."),
-    ("Build a shortlist", "Pick the creators that fit the brief and review the "
-                          "selection as one list."),
-    ("One quote for the set", "Costs are quoted for the shortlist as a whole, "
-                              "not creator by creator."),
-    ("Share it privately", "Send the selection to your team with a link; access "
-                           "stays behind your code."),
-]
 
 
 def catalogue_button(extra: str = "") -> str:
-    return (f'<a class="ig_cat_button {extra}" href="{CATALOGUE_URL}">'
-            '<span>Open the creator catalogue</span>'
+    """The page's own buttons lead down to the HELVi Connect section (30 Nov 2026)."""
+    return (f'<a class="ig_cat_button {extra}" href="#helvi-connect">'
+            '<span>See HELVi Connect</span>'
             '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" '
             'stroke="currentColor" stroke-width="2" stroke-linecap="round" '
             'stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg></a>')
-
-
-def catalogue_section() -> str:
-    items = "".join(
-        f'<li class="ig_cat_benefit"><span class="ig_cat_n">{i + 1:02d}</span>'
-        f'<h3 class="ig_cat_title">{esc(t)}</h3><p class="ig_cat_text">{esc(b)}</p></li>'
-        for i, (t, b) in enumerate(CATALOGUE_BENEFITS))
-    return (
-        '<section class="ig_cat_section" aria-labelledby="ig-cat-title">'
-        '<div class="padding_global"><div class="container">'
-        '<div class="ig_cat_top">'
-        '<div class="ig_cat_head">'
-        '<p class="ig_cat_kicker">Creator catalogue</p>'
-        '<h2 class="ig_cat_heading" id="ig-cat-title">Find the right creators '
-        'before the first call</h2>'
-        '<p class="ig_cat_lede">Our private roster of vetted creators, ready to '
-        'filter, shortlist and quote — open it with the access code we sent you.</p>'
-        '</div>'
-        f'<a class="ig_cat_cover" href="{CATALOGUE_URL}" tabindex="-1" aria-hidden="true">'
-        '<img src="/assets/catalogue-cover/catalogue-cover-1600.webp" '
-        'srcset="/assets/catalogue-cover/catalogue-cover-800.webp 800w, '
-        '/assets/catalogue-cover/catalogue-cover-1600.webp 1600w" '
-        'sizes="(max-width: 991px) 92vw, 46vw" width="1600" height="900" '
-        'alt="" loading="lazy" decoding="async"/></a>'
-        '</div>'
-        f'<ol class="ig_cat_benefits">{items}</ol>'
-        '<div class="ig_cat_actions">' + catalogue_button("is-primary") +
-        '<p class="ig_cat_note">No code yet? '
-        '<a href="#request-access">Request access</a>.</p>'
-        '<p class="ig_cat_note">Already a client? '
-        f'<a href="{CLIENT_LOGIN_URL}">Sign in to HELVi Connect</a>.</p>'
-        '</div>'
-        + request_access_form() +
-        '</div></div></section>')
-
-
-# The gate on the catalogue is invite-only and was a dead end: a visitor with
-# no code read "Enter the access code you were given" and had nowhere to go.
-# Codes stay issued by hand from the dashboard — labelled, expiring, revocable
-# — but a real prospect can now raise their hand instead of bouncing. The
-# fields are the ones the team needs in order to decide whether to issue one,
-# which is why company and brief are asked for and not just an email address.
-REQUEST_FIELDS = [
-    ("req_name", "text", "Your name", True),
-    ("req_company", "text", "Company or brand", True),
-    ("req_email", "email", "Work email", True),
-    ("req_phone", "tel", "Phone (optional)", False),
-]
-
-
-def request_access_form() -> str:
-    fields = "".join(
-        f'<label class="ig_req_field"><span class="u-sr-only">{esc(ph)}</span>'
-        f'<input class="ig_req_input" type="{ty}" name="{nm}" '
-        f'placeholder="{esc(ph)}"{" required" if req else ""}/></label>'
-        for nm, ty, ph, req in REQUEST_FIELDS)
-    return (
-        '<div class="ig_req" id="request-access">'
-        '<div class="ig_req_head">'
-        '<h3 class="ig_req_heading">Request access</h3>'
-        '<p class="ig_req_lede">Tell us who you are and what you are planning. '
-        'We send a code that is yours alone \u2014 it expires, and we can revoke '
-        'it at any time.</p>'
-        '</div>'
-        '<form class="ig_req_form" data-kind="Catalogue access" '
-        'data-subject="Catalogue access request">'
-        f'{fields}'
-        '<label class="ig_req_field is-wide"><span class="u-sr-only">Campaign brief</span>'
-        '<textarea class="ig_req_input" name="req_brief" rows="3" '
-        'placeholder="What are you planning? Brand, market, rough timing."></textarea></label>'
-        '<button class="ig_req_send" type="submit">Request a code</button>'
-        '</form></div>')
 
 
 def build(html: str) -> str:
@@ -476,7 +396,7 @@ def build(html: str) -> str:
 
     # The catalogue section follows the portfolio (client, 16 Sep 2026): the
     # visitor has seen the work before being offered the roster.
-    body = hero + steps + grid + catalogue_section()
+    body = hero + steps + grid + HCX.section(" is-influencer")
 
     # Swap everything from the service hero up to the CTA, keeping the shell's
     # header, CTA and footer exactly as the template has them.

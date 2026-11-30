@@ -26,3 +26,51 @@ def test_header_button(built_site):
 def test_no_client_login_anywhere(built_site):
     for rel in ALL:
         assert "client login" not in page(built_site, rel).lower(), rel
+
+
+def _section(html):
+    m = re.search(r'<section class="hc_section[^"]*" id="helvi-connect".*?</section>', html, re.S)
+    return m.group(0) if m else None
+
+
+def test_section_placement(built_site):
+    home = page(built_site, "index.html")
+    film_end = home.index("</section>", home.index('class="film_feature is-home"'))
+    assert home[film_end + len("</section>"):].lstrip().startswith('<section class="hc_section')
+    about = page(built_site, "about-us/index.html")
+    hc = about.index('id="helvi-connect"')
+    assert about.index('<section class="cta_section"') > hc
+    assert "<section" not in about[about.index("</section>", hc) + 10:about.index('<section class="cta_section"')]
+    inf = page(built_site, "service/influencer-campaigns/index.html")
+    assert _section(inf) and "ig_cat_section" not in inf
+
+
+def test_section_content(built_site):
+    for rel in ["index.html", "about-us/index.html", "service/influencer-campaigns/index.html"]:
+        s = _section(page(built_site, rel))
+        assert s, rel
+        assert re.search(r'<img\b[^>]*connect-logo', s)
+        assert s.count('class="hc_module"') == 3
+        assert re.search(r'<video\b[^>]*muted[^>]*loop[^>]*playsinline[^>]*poster=', s)
+        for label in ("Request access", "Sign in"):
+            assert re.search(rf'<a\b[^>]*href="{URL}"[^>]*>.*?{label}', s, re.S), (rel, label)
+
+
+def test_no_access_code_copy(built_site):
+    for rel in ALL:
+        low = page(built_site, rel).lower()
+        assert "access code" not in low and "request a code" not in low, rel
+
+
+def test_no_request_access_anchor(built_site):
+    for f in built_site.rglob("*.html"):
+        assert 'href="#request-access"' not in f.read_text(encoding="utf-8"), f
+
+
+def test_missing_anchor_fails():
+    import helvi_connect as HCX
+    import pytest
+    with pytest.raises(SystemExit):
+        HCX.place_after("<main></main>", "film_feature is-home", "x")
+    with pytest.raises(SystemExit):
+        HCX.place_before("<main></main>", "cta_section", "x")

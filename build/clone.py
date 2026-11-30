@@ -34,6 +34,7 @@ import helv_content as HC
 import influencer_page as IP  # noqa: E402
 import service_page as SP  # noqa: E402
 import technology_page as TP  # noqa: E402
+import helvi_connect as HCX  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "scratchpad" / "ariyana"
@@ -2914,6 +2915,8 @@ def transform(name: str, html: str, drop_hero: bool = True) -> str:
         # About too (client, 20 Sep 2026), so nothing is being moved here -
         # both copies simply go.
         html = drop_brands_wall(html)
+        # HELVi Connect, the product, follows the short film (Bido, 30 Nov 2026).
+        html = HCX.place_after(html, "film_feature is-home", HCX.section(" is-home"))
     if name == "about-us":
         # 20 Sep 2026: the black client wall leaves About as well. It was the
         # last page carrying it - the logos it showed are already in the
@@ -2930,6 +2933,7 @@ def transform(name: str, html: str, drop_hero: bool = True) -> str:
         # the two sections the home page handed over
         html = put_before(html, '<section class="client_banner_section"', _HOME_STEPS)
         html = put_before(html, '<section class="cta_section"', _HOME_TESTIMONIALS)
+        html = HCX.place_before(html, "cta_section", HCX.section(" is-about"))
     if name == "404":
         html = error_page_heading(html)
     if name == "contact-us":
