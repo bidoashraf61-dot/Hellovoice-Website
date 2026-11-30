@@ -2013,10 +2013,70 @@
       '<button type="button" class="reel_close" aria-label="Close video">' +
       '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true">' +
       '<path d="M18.3 5.7 12 12l6.3 6.3-1.4 1.4L10.6 13.4 4.3 19.7 2.9 18.3 9.2 12 2.9 5.7l1.4-1.4 6.3 6.3 6.3-6.3z"/>' +
-      "</svg></button></div>";
+      "</svg></button></div>" +
+      /* Reel browsing (30 Nov 2026): step through the creator reels without
+         closing the player — arrows, the arrow keys, a swipe on a phone. */
+      '<button type="button" class="reel_nav is-prev" aria-label="Previous reel" hidden>' +
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>' +
+      '<button type="button" class="reel_nav is-next" aria-label="Next reel" hidden>' +
+      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>' +
+      '<div class="reel_bar" hidden><span class="reel_count" aria-live="polite"></span>' +
+      '<a class="reel_ig" target="_blank" rel="noopener noreferrer">Open on Instagram</a></div>';
     document.body.appendChild(box);
 
     var frame = $(".reel_frame", box);
+    var prevBtn = $(".reel_nav.is-prev", box), nextBtn = $(".reel_nav.is-next", box);
+    var bar = $(".reel_bar", box), countEl = $(".reel_count", box), igLink = $(".reel_ig", box);
+    var playlist = null, at = -1;
+
+    /* The reels on screen in the creator grid, in grid order, so the arrows
+       follow whatever type filter the visitor picked. */
+    function reelList() {
+      var chip = $(".ig_chip[aria-pressed='true']");
+      var g = chip ? chip.getAttribute("data-group") : "all";
+      return $$("#ig-grid .ig_card").filter(function (c) {
+        return g === "all" || c.getAttribute("data-group") === g;
+      }).map(function (c) { return $("[data-ig-embed]", c); }).filter(Boolean);
+    }
+    function setNav() {
+      var on = !!playlist && playlist.length > 1;
+      prevBtn.hidden = nextBtn.hidden = !on;
+      bar.hidden = !playlist;
+      if (!playlist) return;
+      /* the arrows sit just outside the card, however wide it came out */
+      requestAnimationFrame(function () {
+        box.style.setProperty("--reel-half", Math.round(frame.offsetWidth / 2) + "px");
+      });
+      countEl.textContent = (at + 1) + " / " + playlist.length;
+      var card = playlist[at].closest(".ig_card");
+      var link = card && $(".ig_card_link", card);
+      igLink.href = link ? link.href : playlist[at].getAttribute("data-ig-embed").replace("/embed/", "/");
+    }
+    function step(d) {
+      if (!playlist || playlist.length < 2) return;
+      at = (at + d + playlist.length) % playlist.length;
+      var el = playlist[at];
+      opener = el;
+      clearMedia();
+      open(el.getAttribute("data-ig-embed"), "9:16", el.getAttribute("data-title"), true);
+      setNav();
+    }
+    function clearMedia() {
+      frame.querySelectorAll("iframe, video").forEach(function (el) {
+        if (el.tagName === "VIDEO") { try { el.pause(); } catch (e) {} }
+        el.parentNode.removeChild(el);
+      });
+    }
+    var sx = null, sy = null;
+    box.addEventListener("touchstart", function (e) {
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+    }, { passive: true });
+    box.addEventListener("touchend", function (e) {
+      if (sx === null) return;
+      var t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+      sx = sy = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) step(dx < 0 ? 1 : -1);
+    }, { passive: true });
     var caption = $(".reel_caption", box);
     var closeBtn = $(".reel_close", box);
     var opener = null;
@@ -2056,8 +2116,11 @@
       return m ? parseFloat(m[1]) / parseFloat(m[2]) : 0;
     }
 
-    function open(src, ratio, title) {
+    function open(src, ratio, title, stepping) {
       shape(parseRatio(ratio) || 16 / 9);
+      /* Instagram's embed is a page — header, reel, then the action row — so
+         its frame is sized for that whole card rather than for a bare 9:16. */
+      frame.classList.toggle("is-ig", /instagram\.com\//.test(src));
       caption.textContent = title || "";
       /* A film we host ourselves plays in a <video>, not an <iframe>. Some of
          the technology catalogue never made it to Vimeo — the register in the
@@ -2094,6 +2157,7 @@
             .catch(function () {});
         }
       }
+      if (stepping) return;                   /* already open: just swap the reel */
       box.classList.add("is-open");
       requestAnimationFrame(function () { box.classList.add("is-visible"); });
       html.classList.add("menu-open");        /* reuse the scroll lock */
@@ -2141,15 +2205,27 @@
            inside open(). */
         var ratio = el.getAttribute("data-ratio")
           || (ig && /instagram\.com/.test(ig) ? "9:16" : null);
+        playlist = null; at = -1;
+        if (ig && el.closest("#ig-grid")) {
+          playlist = reelList();
+          at = playlist.indexOf(el);
+          if (at < 0) playlist = null;
+        }
         open(src, ratio,
              el.getAttribute("data-title"));
+        setNav();
       });
     });
 
     closeBtn.addEventListener("click", close);
+    prevBtn.addEventListener("click", function () { step(-1); });
+    nextBtn.addEventListener("click", function () { step(1); });
     box.addEventListener("click", function (ev) { if (ev.target === box) close(); });
     document.addEventListener("keydown", function (ev) {
-      if (ev.key === "Escape" && box.classList.contains("is-open")) close();
+      if (!box.classList.contains("is-open")) return;
+      if (ev.key === "Escape") close();
+      else if (ev.key === "ArrowRight") { ev.preventDefault(); step(1); }
+      else if (ev.key === "ArrowLeft") { ev.preventDefault(); step(-1); }
     });
   })();
 

@@ -263,6 +263,11 @@ def _tile(p, i, group):
         f'</article>')
 
 
+# The site's own section divider, the one hairline the home page uses between
+# sections (client, 20 Sep 2026) — so this page's breaks read the same way.
+DIVIDER = ('<div data-wf--border--variant="base" class="border">'
+           '<div STYLE="background-color:#1C1C1C;height:2px" class="border_line"></div></div>')
+
 # Creator types, in the order the page shows them: doctors first (Bido's rule).
 TYPES = ["Doctors & pharmacists", "Skincare & beauty", "Fashion & lifestyle"]
 FALLBACK_TYPE = TYPES[-1]
@@ -472,7 +477,7 @@ def build(html: str) -> str:
              + '</div>')
 
     grid = (
-        brand_band() + results_band(posts) +
+        DIVIDER + brand_band() + DIVIDER + results_band(posts) +
         '<section class="ig_work_section"><div class="padding_global">'
         '<div class="container">'
         '<div class="section_header"><h2 data-title-anim="" class="service_section_title">'
@@ -490,7 +495,7 @@ def build(html: str) -> str:
 
     # The catalogue section follows the portfolio (client, 16 Sep 2026): the
     # visitor has seen the work before being offered the roster.
-    body = hero + steps + grid + HCX.section(" is-influencer")
+    body = hero + steps + grid + DIVIDER + HCX.section(" is-influencer")
 
     # Swap everything from the service hero up to the CTA, keeping the shell's
     # header, CTA and footer exactly as the template has them.

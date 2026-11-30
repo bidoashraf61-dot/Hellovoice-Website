@@ -76,3 +76,14 @@ def test_kpi_icons_are_typed(built_site):
     assert {"likes", "comments"} <= kinds
     assert kinds <= {"likes", "comments", "reposts", "views", "engagement"}
     assert 'class="ig_kpi"' not in html          # every chip names its kind
+
+
+def test_section_dividers(built_site):
+    html = page(built_site, INF)
+    div = 'class="border"><div STYLE="background-color:#1C1C1C;height:2px" class="border_line"></div></div>'
+    for before, after in [("ig_steps_section", "ig_brands_section"),
+                          ("ig_brands_section", "ig_results_section"),
+                          ("ig_work_section", "hc_section")]:
+        a = html.index(f'<section class="{before}')
+        b = html.index(f'<section class="{after}')
+        assert div in html[a:b], (before, after)

@@ -6409,3 +6409,51 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
 .ig_card:hover .ig_kpi:nth-child(3) .ig_kpi_icon { transition-delay: .08s; }
 @media (prefers-reduced-motion: reduce) { .ig_kpi_icon { transition: none; } }
 .ig_kpi_icon { width: 24px; height: 24px; } .ig_kpi_icon svg { width: 13px; height: 13px; } .ig_kpi { font-size: .875rem; }
+
+/* Reel player, browsable (30 Nov 2026). The Instagram card is sized so the reel
+   inside it is as large as the screen allows (its header and action row take
+   ~230px), with round arrows either side, and a bar under it with the count and
+   a way out to Instagram. */
+.reel_frame.is-ig.is-9-16 {
+  aspect-ratio: auto !important;
+  height: min(calc(100dvh - 150px), 960px) !important;
+  width: min(calc(100vw - 32px), calc((min(100dvh - 150px, 960px) - 230px) * 9 / 16 + 2px)) !important;
+  max-height: none !important;
+}
+.reel_frame.is-ig iframe { background: #fff; }
+.reel_nav {
+  position: fixed; top: 50%; translate: 0 -50%; z-index: 2;
+  display: grid; place-items: center; width: 56px; height: 56px; padding: 0;
+  border: 1px solid rgba(255,255,255,.28); border-radius: 50%;
+  background: rgba(18,18,18,.55); color: var(--white); cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: background-color .25s cubic-bezier(.16,1,.3,1), transform .25s cubic-bezier(.16,1,.3,1);
+}
+.reel_nav[hidden] { display: none; }
+.reel_nav.is-prev { left: max(16px, calc(50% - var(--reel-half, 300px) - 96px)); }
+.reel_nav.is-next { right: max(16px, calc(50% - var(--reel-half, 300px) - 96px)); }
+.reel_nav:hover { background: var(--vivid-red); border-color: var(--vivid-red); }
+.reel_nav:active { transform: scale(.94); }
+.reel_nav:focus-visible, .reel_ig:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 3px; }
+.reel_bar {
+  position: fixed; left: 50%; bottom: 14px; translate: -50% 0; z-index: 2;
+  display: flex; align-items: center; gap: 16px; white-space: nowrap;
+  font-size: .8125rem; color: rgba(255,255,255,.8);
+}
+.reel_bar[hidden] { display: none; }
+.reel_count { font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+.reel_ig { color: var(--white); text-decoration: underline; text-underline-offset: 3px; }
+@media screen and (max-width: 767px) {
+  .reel_frame.is-ig.is-9-16 { height: min(calc(100dvh - 140px), 900px) !important; }
+  .reel_nav { top: auto; bottom: 8px; translate: none; width: 44px; height: 44px; }
+  .reel_nav.is-prev { left: 12px; }
+  .reel_nav.is-next { right: 12px; }
+  .reel_bar { bottom: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .reel_nav { transition: none; } }
+/* Instagram's reel card measures about 1.25 × its width for the picture plus
+   ~155px of header and action row, so the width follows from the height. */
+.reel_frame.is-ig.is-9-16 {
+  height: min(calc(100dvh - 150px), 900px) !important;
+  width: min(calc(100vw - 32px), 540px, calc((min(100dvh - 150px, 900px) - 185px) / 1.25)) !important;
+}
