@@ -6576,3 +6576,5 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
   transform-origin: center; will-change: transform, background-position;
 }
 @media (prefers-reduced-motion: reduce) { .ig_row_sep { transform: none; opacity: 1; } }
+/* line every card's button up along the bottom of its row */
+.ig_row .ig_card { align-self: stretch; } .ig_row_track { align-items: stretch; } .ig_card .ig_card_link { margin-top: auto; }
