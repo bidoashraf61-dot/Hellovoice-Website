@@ -1651,6 +1651,49 @@
     });
   })();
 
+  /* ------------------------------------------------ hcSlider
+   * The HELVi Connect screens (30 Nov 2026): arrows, dots, the arrow keys and
+   * a swipe move between screens; it advances every 4s while on screen and
+   * pauses on hover, focus or reduced motion. */
+  (function hcSlider() {
+    $$("[data-hc-slider]").forEach(function (box) {
+      var slides = $$(".hc_slide", box), dots = $$(".hc_dot", box);
+      var cap = $(".hc_caption", box), at = 0, timer = 0, inView = false, hold = false;
+      if (slides.length < 2) return;
+      function show(i) {
+        at = (i + slides.length) % slides.length;
+        slides.forEach(function (s, k) { s.classList.toggle("is-on", k === at); });
+        dots.forEach(function (d, k) {
+          d.classList.toggle("is-on", k === at);
+          if (k === at) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current");
+        });
+        if (cap) cap.textContent = (slides[at].alt || "").replace(/^HELVi Connect:\s*/, "");
+      }
+      function tick() { clearTimeout(timer); if (!reduced && inView && !hold) timer = setTimeout(function () { show(at + 1); tick(); }, 4000); }
+      $(".hc_arrow.is-prev", box).addEventListener("click", function () { show(at - 1); tick(); });
+      $(".hc_arrow.is-next", box).addEventListener("click", function () { show(at + 1); tick(); });
+      dots.forEach(function (d, k) { d.addEventListener("click", function () { show(k); tick(); }); });
+      box.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowRight") { show(at + 1); tick(); }
+        else if (e.key === "ArrowLeft") { show(at - 1); tick(); }
+      });
+      box.addEventListener("mouseenter", function () { hold = true; tick(); });
+      box.addEventListener("mouseleave", function () { hold = false; tick(); });
+      box.addEventListener("focusin", function () { hold = true; tick(); });
+      box.addEventListener("focusout", function () { hold = false; tick(); });
+      var sx = null;
+      box.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
+      box.addEventListener("touchend", function (e) {
+        if (sx === null) return;
+        var dx = e.changedTouches[0].clientX - sx; sx = null;
+        if (Math.abs(dx) > 40) { show(at + (dx < 0 ? 1 : -1)); tick(); }
+      }, { passive: true });
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (en) { inView = en[0].isIntersecting; tick(); }).observe(box);
+      } else { inView = true; tick(); }
+    });
+  })();
+
   /* ------------------------------------------------ scrollSeparators
    * The gradient lines between creator rows (30 Nov 2026): --p runs 0 to 1
    * as a line travels from the bottom of the screen to its middle, which

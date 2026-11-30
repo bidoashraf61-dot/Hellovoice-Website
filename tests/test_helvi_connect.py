@@ -51,7 +51,7 @@ def test_section_content(built_site):
         assert s, rel
         assert re.search(r'<img\b[^>]*connect-logo', s)
         assert s.count('class="hc_module"') == 3
-        assert re.search(r'<video\b[^>]*muted[^>]*loop[^>]*playsinline[^>]*poster=', s)
+        assert 'class="hc_slider"' in s
         for label in ("Request access", "Sign in"):
             assert re.search(rf'<a\b[^>]*href="{URL}"[^>]*>.*?{label}', s, re.S), (rel, label)
 
@@ -96,7 +96,14 @@ def test_screens_larger_column(built_site):
     assert "/* Bigger screens" in css
 
 
-def test_screen_loop_is_versioned(built_site):
+def test_screens_slider(built_site):
     s = _section(page(built_site, "index.html"))
-    assert re.search(r'src="/assets/helvi/connect-screens\.mp4\?v=[0-9a-f]{8}"', s)
-    assert re.search(r'poster="/assets/helvi/connect-screens\.jpg\?v=[0-9a-f]{8}"', s)
+    slides = re.findall(r'<img\b[^>]*class="hc_slide( is-on)?" src="/assets/helvi/screens/(\d)\.webp\?v=[0-9a-f]{8}"', s)
+    assert len(slides) == 5 and slides[0][0] == " is-on" and all(not on for on, _ in slides[1:])
+    assert re.search(r'<button[^>]*class="hc_arrow is-prev"[^>]*aria-label="Previous screen"', s)
+    assert re.search(r'<button[^>]*class="hc_arrow is-next"[^>]*aria-label="Next screen"', s)
+    dots = re.findall(r'<button[^>]*class="hc_dot( is-on)?"[^>]*aria-label="Screen (\d) of 5"', s)
+    assert len(dots) == 5 and dots[0][0] == " is-on"
+    assert "<video" not in s
+    js = (built_site / "assets" / "js" / "motion.js").read_text(encoding="utf-8")
+    assert "hcSlider" in js

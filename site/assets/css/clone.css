@@ -6638,3 +6638,28 @@ textarea.ig_req_input{resize:vertical;min-height:96px}
 .ig_types .ig_more:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 4px; }
 .ig_types .ig_more[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .ig_types .ig_more, .ig_more_arrow { transition: none; } }
+
+/* Screens slider (30 Nov 2026): the portal's five screens crossfade, with
+   arrows on the sides, dots under the picture and the screen's name. */
+.hc_slider { position: relative; }
+.hc_slides { position: relative; aspect-ratio: 2 / 1; background: #0e0e10; overflow: hidden; }
+.hc_slide { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transform: scale(1.015); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform 1.2s cubic-bezier(.16,1,.3,1); }
+.hc_slide.is-on { opacity: 1; transform: none; }
+.hc_arrow {
+  position: absolute; top: calc(50% - 32px); z-index: 2; display: grid; place-items: center;
+  width: 44px; height: 44px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35);
+  background: rgba(18,18,18,.62); color: #fff; backdrop-filter: blur(6px); cursor: pointer;
+  transition: background-color .25s cubic-bezier(.16,1,.3,1), transform .2s cubic-bezier(.16,1,.3,1);
+}
+.hc_arrow.is-prev { left: 12px; } .hc_arrow.is-next { right: 12px; }
+.hc_arrow:hover { background: var(--lime); color: #121212; border-color: var(--lime); }
+.hc_arrow:active { transform: scale(.94); }
+.hc_dots { display: flex; justify-content: center; gap: 8px; padding: 14px 0 4px; background: #151517; }
+.hc_dot { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 999px; background: rgba(255,255,255,.3); cursor: pointer; transition: width .35s cubic-bezier(.16,1,.3,1), background-color .25s; }
+.hc_dot.is-on { width: 26px; background: var(--lime); }
+.hc_dot:hover { background: rgba(255,255,255,.6); }
+.hc_dot.is-on:hover { background: var(--lime); }
+.hc_arrow:focus-visible, .hc_dot:focus-visible { outline: 2px solid var(--vivid-orange); outline-offset: 3px; }
+.hc_caption { margin: 0; padding: 2px 0 14px; text-align: center; background: #151517; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+@media (prefers-reduced-motion: reduce) { .hc_slide { transition: none; transform: none; } }
+@media screen and (max-width: 479px) { .hc_arrow { width: 36px; height: 36px; } }

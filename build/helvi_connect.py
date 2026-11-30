@@ -37,6 +37,41 @@ MODULES = [
 ]
 
 
+SCREENS = [
+    "Campaign dashboard",
+    "All creators, ranked",
+    "What people did",
+    "What people say",
+    "Clicks to sales",
+]
+
+
+def slider() -> str:
+    """The portal's screens as a slider (Bido, 30 Nov 2026): arrows and dots
+    show it moves; it advances on its own and pauses on hover or focus."""
+    n = len(SCREENS)
+    slides = "".join(
+        f'<img class="hc_slide{" is-on" if i == 0 else ""}" src="/assets/helvi/screens/{i + 1}.webp?v={_v(f"screens/{i + 1}.webp")}" '
+        f'width="1520" height="760" alt="HELVi Connect: {esc(t)}"'
+        f'{"" if i == 0 else " loading=\"lazy\""} decoding="async"/>'
+        for i, t in enumerate(SCREENS))
+    arrow = ('<button type="button" class="hc_arrow is-{k}" aria-label="{label}">'
+             '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" '
+             'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+             '<path d="{d}"/></svg></button>')
+    dots = "".join(
+        f'<button type="button" class="hc_dot{" is-on" if i == 0 else ""}" aria-label="Screen {i + 1} of {n}"'
+        f'{" aria-current=\"true\"" if i == 0 else ""}></button>' for i in range(n))
+    return (
+        '<div class="hc_slider" data-hc-slider aria-roledescription="carousel" aria-label="HELVi Connect screens">'
+        f'<div class="hc_slides">{slides}</div>'
+        + arrow.format(k="prev", label="Previous screen", d="M15 5l-7 7 7 7")
+        + arrow.format(k="next", label="Next screen", d="M9 5l7 7-7 7")
+        + f'<div class="hc_dots">{dots}</div>'
+        '<p class="hc_caption" aria-live="polite">' + esc(SCREENS[0]) + '</p>'
+        '</div>')
+
+
 def section(where: str = "") -> str:
     mods = "".join(
         '<li class="hc_module">'
@@ -69,11 +104,7 @@ def section(where: str = "") -> str:
         '<figure class="hc_screens">'
         '<div class="hc_screens_bar" aria-hidden="true"><i></i><i></i><i></i>'
         '<span>influencer-catalogue.hellovoice.co.uk</span></div>'
-        '<video class="hc_screens_video" muted loop playsinline preload="none" '
-        f'poster="/assets/helvi/connect-screens.jpg?v={_v("connect-screens.jpg")}" width="1280" height="640" '
-        'aria-label="HELVi Connect screens: shortlists, live campaign results and reports">'
-        f'<source src="/assets/helvi/connect-screens.mp4?v={_v("connect-screens.mp4")}" type="video/mp4"/>'
-        '</video>'
+        + slider() +
         '</figure>'
         '</div></div></div></section>')
 
