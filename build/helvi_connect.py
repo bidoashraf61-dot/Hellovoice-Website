@@ -58,7 +58,7 @@ def section(where: str = "") -> str:
         '<div class="hc_screens_bar" aria-hidden="true"><i></i><i></i><i></i>'
         '<span>influencer-catalogue.hellovoice.co.uk</span></div>'
         '<video class="hc_screens_video" muted loop playsinline preload="none" '
-        'poster="/assets/helvi/connect-screens.jpg" width="1280" height="800" '
+        'poster="/assets/helvi/connect-screens.jpg" width="1280" height="640" '
         'aria-label="HELVi Connect screens: shortlists, live campaign results and reports">'
         '<source src="/assets/helvi/connect-screens.mp4" type="video/mp4"/>'
         '</video>'
